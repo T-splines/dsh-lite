@@ -1,0 +1,40 @@
+name: Feature or scope question
+description: Suggest a capability, or ask whether something belongs in Lite or the full page
+title: "[idea] "
+labels: ["discussion"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        dsh-lite is deliberately small: a lightweight page for "look, reply, stop, change a
+        setting, answer a question" from a phone. Heavy work (files, terminal, jobs,
+        settings, plugins) is meant to stay on the full page. Please read the README's
+        "非目标 / Non-goals" first — it saves everyone a round trip.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: The daily moment this is missing
+      description: What you were trying to do from your phone, and where you got stuck. A concrete moment beats an abstract feature.
+      placeholder: "The agent asked a question while I was away from my desk; I only had my phone and the full page is too heavy to load on mobile data."
+    validations:
+      required: true
+
+  - type: dropdown
+    id: fit
+    attributes:
+      label: Where do you think it belongs?
+      options:
+        - Lite — it is a small, high-frequency interaction
+        - Full page — I just want to confirm it is out of scope
+        - Not sure
+    validations:
+      required: true
+
+  - type: textarea
+    id: degradation
+    attributes:
+      label: How should it behave when the host cannot provide it?
+      description: Every Lite capability must degrade — when the host interface is missing, the card or control should disappear or link to the full page, never break the page.
+    validations:
+      required: false

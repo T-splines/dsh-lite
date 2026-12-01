@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0c10" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f4f6fb" media="(prefers-color-scheme: light)">
+  <meta name="color-scheme" content="dark light">
+  <title>DSH Lite</title>
+  <link rel="manifest" href="/lite/manifest.webmanifest">
+  <link rel="icon" href="/lite/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/lite/icon-192.png">
+  <link rel="stylesheet" href="/lite/style.css?v=29">
+  <link rel="stylesheet" href="/lite/theme.css?v=29">
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <button id="sessionsButton" class="icon-button" type="button" aria-label="会话列表" data-i18n-aria-label="会话列表">☰</button>
+      <div class="title-block">
+        <div id="sessionTitle" class="session-title">DSH Lite</div>
+        <div id="sessionSubtitle" class="session-subtitle" data-i18n="连接中…">连接中…</div>
+      </div>
+      <span id="planChip" class="plan-chip" hidden>Plan</span>
+      <button id="contextMeter" class="context-meter" type="button" hidden></button>
+      <button id="refreshButton" class="icon-button" type="button" aria-label="刷新" data-i18n-aria-label="刷新">↻</button>
+    </header>
+
+    <div id="goalBar" class="goal-bar" hidden>
+      <div class="goal-line">
+        <button id="goalToggle" class="goal-toggle" type="button" aria-expanded="false">
+          <span class="goal-label" data-i18n="目标">目标</span>
+          <span id="goalPhase" class="goal-phase" hidden></span>
+          <span id="goalSummary" class="goal-summary"></span>
+        </button>
+        <div class="goal-actions">
+          <button id="goalPause" class="goal-action" type="button" data-i18n="暂停">暂停</button>
+          <button id="goalEdit" class="goal-action" type="button" data-i18n="编辑">编辑</button>
+          <button id="goalDelete" class="goal-action" type="button" data-i18n="删除">删除</button>
+        </div>
+      </div>
+      <div id="goalEditor" class="goal-editor" hidden>
+        <textarea id="goalInput" rows="3" placeholder="输入目标" data-i18n-placeholder="输入目标"></textarea>
+        <div class="goal-editor-actions">
+          <button id="goalSave" class="text-button" type="button" data-i18n="保存">保存</button>
+          <button id="goalCancel" class="text-button" type="button" data-i18n="取消">取消</button>
+        </div>
+      </div>
+    </div>
+
+    <main id="conversation" class="conversation" aria-live="polite">
+      <div id="historyBar" class="history-bar" hidden>
+        <button id="loadEarlier" class="history-button" type="button" data-i18n="加载上一段">加载上一段</button>
+      </div>
+      <div id="emptyState" class="empty-state">
+        <div class="empty-art" aria-hidden="true">
+          <span class="empty-art-core"></span>
+          <span class="empty-art-dot empty-art-dot-a"></span>
+          <span class="empty-art-dot empty-art-dot-b"></span>
+        </div>
+        <p id="emptyText" data-i18n="选择一个会话，或者新建一个。">选择一个会话，或者新建一个。</p>
+      </div>
+      <div id="messages" class="messages"></div>
+      <div id="waitingBar" class="waiting-bar" hidden>
+        <span data-i18n="模型正在等待你的回答或确认。可回答的提问与审批会显示为下方卡片；更复杂的操作请在">模型正在等待你的回答或确认。可回答的提问与审批会显示为下方卡片；更复杂的操作请在</span>
+        <a href="/" target="_blank" rel="noopener noreferrer" data-i18n="完整页面">完整页面</a><span data-i18n="处理。">处理。</span>
+      </div>
+      <div id="runningBar" class="running-bar" hidden>
+        <span class="spinner" aria-hidden="true"></span>
+        <span id="runningText" data-i18n="运行中…">运行中…</span>
+        <button id="stopButton" class="text-button" type="button" data-i18n="停止">停止</button>
+      </div>
+      <div id="scrollBottomWrap" class="scroll-bottom-wrap" hidden>
+        <button id="scrollBottom" class="scroll-bottom" type="button" aria-label="回到最新" data-i18n-aria-label="回到最新"><span aria-hidden="true">↓</span> <span data-i18n="最新">最新</span></button>
+      </div>
+    </main>
+
+    <section id="approvalCard" class="question-card approval-card" aria-live="polite" hidden></section>
+    <section id="questionCard" class="question-card" aria-live="polite" hidden></section>
+
+    <footer class="composer">
+      <div id="commandMenu" class="command-menu" hidden>
+        <div id="commandMenuList" class="command-menu-list"></div>
+      </div>
+      <div id="queueBar" class="queue-bar" hidden></div>
+      <div id="banner" class="banner" role="status" hidden></div>
+      <div id="imageTray" class="image-tray" aria-live="polite" hidden></div>
+      <div class="composer-row">
+        <button id="imageButton" class="image-button" type="button" aria-label="添加图片" title="添加图片" data-i18n="图" data-i18n-aria-label="添加图片" data-i18n-title="添加图片">图</button>
+        <input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
+        <textarea id="promptInput" rows="3" placeholder="发消息…（回车换行）" data-i18n-placeholder="发消息…（回车换行）" enterkeyhint="enter" autocomplete="off"></textarea>
+        <button id="sendButton" class="send-button" type="button" aria-label="发送" data-i18n-aria-label="发送">↑</button>
+      </div>
+      <div class="model-bar">
+        <label class="model-label" for="modelSelect" data-i18n="模型">模型</label>
+        <select id="modelSelect" class="model-select"></select>
+        <select id="effortSelect" class="model-select effort-select" aria-label="思考强度" data-i18n-aria-label="思考强度" data-i18n-title="思考强度" hidden></select>
+        <button id="modelRefresh" class="model-refresh" type="button" title="刷新模型列表" aria-label="刷新模型列表" data-i18n-title="刷新模型列表" data-i18n-aria-label="刷新模型列表">↻</button>
+        <span id="modelStatus" class="model-status"></span>
+      </div>
+    </footer>
+  </div>
+
+  <div id="sessionSheet" class="sheet" hidden>
+    <div class="sheet-backdrop" data-close-sheet></div>
+    <section class="sheet-panel" role="dialog" aria-modal="true" aria-label="会话列表" data-i18n-aria-label="会话列表">
+      <header class="sheet-header">
+        <div class="sheet-heading">
+          <div class="sheet-title" data-i18n="会话列表">会话列表</div>
+          <div id="sheetSubtitle" class="sheet-subtitle"></div>
+        </div>
+        <div class="sheet-actions">
+          <button id="notifyToggle" class="text-button notify-toggle" type="button" aria-label="通知关" data-i18n-aria-label="通知关" hidden><svg class="notify-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 8a4.5 4.5 0 0 1 9 0c0 3.2 1 4.2 1.5 4.8H4c.5-.6 1.5-1.6 1.5-4.8Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8.5 15a1.5 1.5 0 0 0 3 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span id="notifyLabel" data-i18n="通知关">通知关</span></button>
+          <button id="themeToggle" class="icon-button" type="button" aria-label="切换明暗主题" data-i18n-aria-label="切换明暗主题">◐</button>
+          <button id="newSessionButton" class="text-button new-session-button" type="button" aria-label="新建会话" data-i18n-aria-label="新建会话"><span class="new-session-plus" aria-hidden="true">＋</span><span class="new-session-label" data-i18n="新建">新建</span></button>
+          <button class="icon-button" type="button" data-close-sheet aria-label="关闭" data-i18n-aria-label="关闭">×</button>
+        </div>
+      </header>
+      <div id="newSessionOptions" class="new-session-options">
+        <div id="presetBar" class="preset-bar" hidden>
+          <label class="preset-label" for="presetSelect" data-i18n="新会话预设">新会话预设</label>
+          <select id="presetSelect" class="preset-select"></select>
+        </div>
+        <div id="workspaceBar" class="preset-bar" hidden>
+          <label class="preset-label" for="workspaceSelect" data-i18n="新会话位置">新会话位置</label>
+          <select id="workspaceSelect" class="preset-select"></select>
+        </div>
+      </div>
+      <div id="listToolbar" class="list-toolbar" hidden>
+        <div id="sessionSearchBar" class="session-search-bar" hidden>
+          <input id="sessionSearch" class="session-search" type="search" placeholder="搜索标题、目录或文件夹" data-i18n-placeholder="搜索标题、目录或文件夹" autocomplete="off">
+        </div>
+        <button id="viewMenuButton" class="view-menu-button" type="button" aria-haspopup="menu" aria-controls="viewMenu" aria-expanded="false" aria-label="列表视图选项" data-i18n-aria-label="列表视图选项">
+          <svg class="view-menu-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6h12M4 10h12M4 14h12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="7" cy="6" r="1.8" fill="var(--bg-elevated)" stroke="currentColor" stroke-width="1.3"/><circle cx="13" cy="10" r="1.8" fill="var(--bg-elevated)" stroke="currentColor" stroke-width="1.3"/><circle cx="9" cy="14" r="1.8" fill="var(--bg-elevated)" stroke="currentColor" stroke-width="1.3"/></svg>
+          <span id="viewSummary" class="view-summary"></span>
+          <span class="view-chevron" aria-hidden="true"></span>
+        </button>
+        <div id="viewMenu" class="view-menu" role="menu" aria-label="列表视图选项" data-i18n-aria-label="列表视图选项" hidden>
+          <div class="view-menu-group" role="group" aria-label="分组" data-i18n-aria-label="分组">
+            <div class="view-menu-label" data-i18n="分组">分组</div>
+            <button class="view-menu-option" type="button" role="menuitemradio" aria-checked="true" data-view-group="grouped" data-i18n="按工作区">按工作区</button>
+            <button class="view-menu-option" type="button" role="menuitemradio" aria-checked="false" data-view-group="flat" data-i18n="平铺">平铺</button>
+          </div>
+          <div class="view-menu-group" role="group" aria-label="排序" data-i18n-aria-label="排序">
+            <div class="view-menu-label" data-i18n="排序">排序</div>
+            <button class="view-menu-option" type="button" role="menuitemradio" aria-checked="true" data-view-sort="recent" data-i18n="最近更新">最近更新</button>
+            <button class="view-menu-option" type="button" role="menuitemradio" aria-checked="false" data-view-sort="created" data-i18n="创建时间">创建时间</button>
+            <button class="view-menu-option" type="button" role="menuitemradio" aria-checked="false" data-view-sort="title" data-i18n="标题">标题</button>
+          </div>
+          <div class="view-menu-group" role="group" aria-label="归档" data-i18n-aria-label="归档">
+            <div class="view-menu-label" data-i18n="归档">归档</div>
+            <button class="view-menu-option" type="button" role="menuitemradio" aria-checked="true" data-view-archived="hide" data-i18n="隐藏">隐藏</button>
+            <button class="view-menu-option" type="button" role="menuitemradio" aria-checked="false" data-view-archived="show" data-i18n="显示">显示</button>
+            <button class="view-menu-option" type="button" role="menuitemradio" aria-checked="false" data-view-archived="only"><span data-i18n="仅归档">仅归档</span><span id="viewArchivedCount" class="view-menu-count"></span></button>
+          </div>
+        </div>
+      </div>
+      <div id="sessionList" class="session-list"></div>
+      <div id="listMore" class="list-more" hidden>
+        <button id="loadMoreButton" class="load-more-button" type="button" data-i18n="加载更多">加载更多</button>
+        <span id="listMoreHint" class="list-more-hint"></span>
+      </div>
+      <div class="sheet-foot">
+        <span data-i18n="DSH Lite · 低流量模式">DSH Lite · 低流量模式</span>
+        <button id="fullPageButton" class="lang-toggle" type="button" title="打开完整页面（打开当前会话）" data-i18n="完整页面" data-i18n-title="打开完整页面（打开当前会话）">完整页面</button>
+        <button id="appearanceButton" class="lang-toggle appearance-button" type="button" aria-haspopup="dialog" aria-controls="appearancePanel" aria-expanded="false" aria-label="外观" data-i18n-aria-label="外观"><span data-i18n="外观">外观</span></button>
+        <button id="langToggle" class="lang-toggle" type="button">EN</button>
+      </div>
+      <div id="appearancePanel" class="appearance-panel" role="dialog" aria-modal="false" aria-label="外观" data-i18n-aria-label="外观" hidden>
+        <div class="appearance-head">
+          <span data-i18n="外观">外观</span>
+          <button id="appearanceClose" class="appearance-close" type="button" aria-label="关闭" data-i18n-aria-label="关闭">×</button>
+        </div>
+        <div class="appearance-label" data-i18n="主题">主题</div>
+        <div id="themeFamilyOptions" class="appearance-options" role="radiogroup" aria-label="主题" data-i18n-aria-label="主题"></div>
+        <div class="appearance-label" data-i18n="模式">模式</div>
+        <div id="themeModeOptions" class="appearance-modes" role="radiogroup" aria-label="模式" data-i18n-aria-label="模式"></div>
+      </div>
+    </section>
+  </div>
+
+  <div id="dialog" class="dialog" hidden>
+    <div class="dialog-backdrop" data-dialog-cancel></div>
+    <div class="dialog-card" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
+      <div class="dialog-grip" aria-hidden="true"></div>
+      <h2 id="dialogTitle" class="dialog-title"></h2>
+      <p id="dialogMessage" class="dialog-message" hidden></p>
+      <input id="dialogInput" class="dialog-input" type="text" autocomplete="off" hidden>
+      <div id="dialogActions" class="dialog-actions"></div>
+    </div>
+  </div>
+
+  <script type="module" src="/lite/app.js?v=29"></script>
+</body>
+</html>

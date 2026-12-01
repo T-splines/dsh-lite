@@ -1,0 +1,2153 @@
+/* ==========================================================================
+   dsh-lite — theme layer
+   --------------------------------------------------------------------------
+   Load AFTER style.css:
+
+     <link rel="stylesheet" href="/lite/style.css?v=27">
+     <link rel="stylesheet" href="/lite/theme.css?v=27">
+
+   Activation (set by theme.js, no markup edits needed):
+
+     <html data-theme-family="claude|codex|mac" data-theme="light|dark">
+
+   The layer re-skins the existing app by re-declaring the same custom
+   properties style.css already reads (--bg, --panel, --accent, ...). No rule
+   in style.css is edited. Everything below is CSP-safe: no inline styles,
+   no external fonts, no images.
+
+   Layers
+     1. scale        — type / spacing / radii / motion / focus primitives
+     2. palettes     — six combinations, semantic --ds-* tokens
+     3. contract     — app variables mapped 1:1 onto --ds-* tokens
+     4. base         — page, selection, focus, scrollbars
+     5. components   — existing app classes (buttons, rows, cards, overlays)
+     6. primitives   — .ds-* classes for new markup
+     7. families     — personality: type, density, chrome, avatars
+   ========================================================================== */
+
+/* ──────────────────────────────────────────────────────────────────────────
+   1. Theme-agnostic scales
+   ────────────────────────────────────────────────────────────────────────── */
+
+:root {
+  /* Type — system stacks only. No downloaded or proprietary faces. */
+  --ds-font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "SF Pro Text",
+    "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC",
+    "Microsoft YaHei", sans-serif;
+  --ds-font-serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua",
+    Georgia, "Songti SC", "Noto Serif SC", serif;
+  --ds-font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas,
+    "Cascadia Code", monospace;
+
+  --ds-text-2xs: 10.5px;
+  --ds-text-xs: 11.5px;
+  --ds-text-sm: 12.5px;
+  --ds-text-md: 13.5px;
+  --ds-text-base: 15px;
+  --ds-text-lg: 16px;
+  --ds-text-xl: 18px;
+  --ds-text-2xl: 22px;
+  --ds-text-display: 28px;
+  --ds-leading-tight: 1.35;
+  --ds-leading-snug: 1.5;
+  --ds-leading-body: 1.65;
+  --ds-leading-relaxed: 1.72;
+
+  /* Spacing — 4px base, doubled at 8px steps. */
+  --ds-space-0: 0;
+  --ds-space-1: 4px;
+  --ds-space-2: 8px;
+  --ds-space-3: 12px;
+  --ds-space-4: 16px;
+  --ds-space-5: 20px;
+  --ds-space-6: 24px;
+  --ds-space-8: 32px;
+  --ds-space-10: 40px;
+  --ds-space-12: 48px;
+  --ds-space-16: 64px;
+
+  /* Radii — family blocks override these. */
+  --ds-radius-xs: 4px;
+  --ds-radius-sm: 8px;
+  --ds-radius-md: 12px;
+  --ds-radius-lg: 16px;
+  --ds-radius-xl: 20px;
+  --ds-radius-pill: 999px;
+
+  /* Motion */
+  --ds-duration-instant: 80ms;
+  --ds-duration-fast: 140ms;
+  --ds-duration-base: 200ms;
+  --ds-duration-slow: 280ms;
+  --ds-ease-standard: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ds-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ds-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ds-ease-spring: cubic-bezier(0.2, 0.9, 0.3, 1.08);
+
+  /* Focus */
+  --ds-focus-width: 2px;
+  --ds-focus-offset: 2px;
+  --ds-focus-ring: 0 0 0 3px var(--ds-accent-soft);
+
+  /* Elevation — family blocks override. */
+  --ds-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --ds-shadow-2: 0 10px 30px rgba(0, 0, 0, 0.4);
+  --ds-shadow-3: 0 16px 48px rgba(0, 0, 0, 0.45);
+  --ds-sheet-shadow: 0 16px 48px rgba(0, 0, 0, 0.45);
+  --ds-bubble-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --ds-desk-shadow: 0 32px 90px rgba(0, 0, 0, 0.45);
+
+  /* Semantic status defaults; palettes override the raw colors. */
+  --ds-on-accent: #ffffff;
+  --ds-on-danger: #ffffff;
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   2. Palettes
+   Six blocks. Tokens are semantic, not positional: a component asks for
+   "surface-2" or "danger-soft", never for "the fourth gray".
+   Values annotated in docs/design-system.md with contrast results.
+   ────────────────────────────────────────────────────────────────────────── */
+
+/* --- claude light : warm ivory paper, ink, terracotta ------------------ */
+:root[data-theme-family="claude"][data-theme="light"] {
+  color-scheme: light;
+
+  --ds-bg: #faf9f5;
+  --ds-bg-elevated: #fffdf8;
+  --ds-surface: #fffdf9;
+  --ds-surface-2: #f5f2ea;
+  --ds-surface-3: #ece8dd;
+  --ds-border: #e3ded2;
+  --ds-border-strong: #cec7b7;
+  --ds-text: #1f1d19;
+  --ds-text-soft: #46423a;
+  --ds-text-muted: #6a655a;
+  --ds-text-faint: #8b8578;
+  --ds-heading: #1a1815;
+  --ds-strong: #12100d;
+
+  --ds-accent: #9e4725;
+  --ds-accent-2: #a34c28;
+  --ds-accent-soft: rgba(166, 79, 43, 0.12);
+  --ds-accent-fill: #b05630;
+  --ds-accent-fill-2: #b65b36;
+  --ds-on-accent: #ffffff;
+  --ds-accent-glow: rgba(166, 79, 43, 0.26);
+  --ds-focus: #a64f2b;
+  --ds-active-border: #d9bfa9;
+
+  --ds-user: #f0e2d5;
+  --ds-user-2: #f7ece2;
+  --ds-user-border: #e2c9b4;
+  --ds-user-text: #3a2115;
+
+  --ds-ok: #3d6b4e;
+  --ds-warn: #8a5a12;
+  --ds-danger: #a33b36;
+  --ds-danger-fill: #9e3530;
+  --ds-danger-fill-2: #c0504a;
+  --ds-success-bg: rgba(61, 107, 78, 0.1);
+  --ds-success-border: rgba(61, 107, 78, 0.32);
+  --ds-waiting-bg: #fbf3e0;
+  --ds-waiting-border: #e8d2a6;
+  --ds-error-bg: #fbedeb;
+  --ds-error-border: #ebc4bd;
+  --ds-error-text: #8f2f28;
+
+  --ds-topbar: rgba(250, 249, 245, 0.88);
+  --ds-composer: rgba(250, 249, 245, 0.94);
+  --ds-menu: rgba(255, 253, 248, 0.97);
+  --ds-menu-sep: #ede8dc;
+  --ds-scroll: rgba(255, 253, 248, 0.94);
+  --ds-overlay: rgba(43, 32, 23, 0.34);
+  --ds-tab: rgba(236, 232, 221, 0.72);
+  --ds-tint: rgba(43, 32, 23, 0.03);
+  --ds-goal-tint: rgba(138, 90, 18, 0.05);
+  --ds-goal-tint-2: rgba(255, 253, 248, 0.5);
+
+  --ds-queue-bg: #f6f2e9;
+  --ds-queue-border: #e2dacb;
+  --ds-command-bg: #f3efe6;
+  --ds-command-border: rgba(166, 79, 43, 0.32);
+  --ds-command-text: #5a5145;
+  --ds-system-bg: #f3f0e7;
+  --ds-system-border: #e4dfd2;
+  --ds-code-bg: #f2ede2;
+  --ds-code-border: #e1d9c9;
+  --ds-assistant-edge: #d8c3ae;
+  --ds-spinner-track: #dcd4c4;
+
+  --ds-bubble-shadow-color: rgba(43, 32, 23, 0.06);
+  --ds-sheet-shadow-color: rgba(43, 32, 23, 0.2);
+  --ds-desk-dot: rgba(43, 32, 23, 0.05);
+  --ds-desk-glow: rgba(217, 119, 87, 0.1);
+}
+
+/* --- claude dark : warm charcoal, ivory ink, clay ---------------------- */
+:root[data-theme-family="claude"][data-theme="dark"] {
+  color-scheme: dark;
+
+  --ds-bg: #1b1916;
+  --ds-bg-elevated: #211e1a;
+  --ds-surface: #26221d;
+  --ds-surface-2: #2c2721;
+  --ds-surface-3: #353027;
+  --ds-border: #3b342b;
+  --ds-border-strong: #4e4539;
+  --ds-text: #f2eee4;
+  --ds-text-soft: #d6cfc0;
+  --ds-text-muted: #a79f91;
+  --ds-text-faint: #857c6e;
+  --ds-heading: #fcf6ec;
+  --ds-strong: #ffffff;
+
+  --ds-accent: #e08a64;
+  --ds-accent-2: #eea17c;
+  --ds-accent-soft: rgba(224, 138, 100, 0.16);
+  --ds-accent-fill: #d9805c;
+  --ds-accent-fill-2: #e89a75;
+  --ds-on-accent: #24120a;
+  --ds-accent-glow: rgba(224, 138, 100, 0.3);
+  --ds-focus: #e08a64;
+  --ds-active-border: #6b4c38;
+
+  --ds-user: #3b2a21;
+  --ds-user-2: #493225;
+  --ds-user-border: #5c4030;
+  --ds-user-text: #f8eadf;
+
+  --ds-ok: #8fbd84;
+  --ds-warn: #e5b86e;
+  --ds-danger: #f29a8f;
+  --ds-danger-fill: #a93a34;
+  --ds-danger-fill-2: #c04741;
+  --ds-success-bg: rgba(143, 189, 132, 0.12);
+  --ds-success-border: rgba(143, 189, 132, 0.34);
+  --ds-waiting-bg: #2e2517;
+  --ds-waiting-border: #5c482a;
+  --ds-error-bg: rgba(90, 38, 34, 0.45);
+  --ds-error-border: rgba(242, 154, 143, 0.34);
+  --ds-error-text: #ffb4a8;
+
+  --ds-topbar: rgba(27, 25, 22, 0.86);
+  --ds-composer: rgba(27, 25, 22, 0.94);
+  --ds-menu: rgba(34, 30, 26, 0.98);
+  --ds-menu-sep: #2e2923;
+  --ds-scroll: rgba(38, 34, 29, 0.95);
+  --ds-overlay: rgba(0, 0, 0, 0.7);
+  --ds-tab: rgba(44, 39, 33, 0.75);
+  --ds-tint: rgba(255, 247, 238, 0.035);
+  --ds-goal-tint: rgba(229, 184, 110, 0.06);
+  --ds-goal-tint-2: rgba(33, 30, 26, 0.35);
+
+  --ds-queue-bg: #221f1b;
+  --ds-queue-border: #3a342c;
+  --ds-command-bg: #221e1a;
+  --ds-command-border: rgba(224, 138, 100, 0.28);
+  --ds-command-text: #cfc4b2;
+  --ds-system-bg: #221f1b;
+  --ds-system-border: #383229;
+  --ds-code-bg: #141210;
+  --ds-code-border: #332d26;
+  --ds-assistant-edge: #6b4e3b;
+  --ds-spinner-track: #453b31;
+
+  --ds-bubble-shadow-color: rgba(0, 0, 0, 0.35);
+  --ds-sheet-shadow-color: rgba(0, 0, 0, 0.5);
+  --ds-desk-dot: rgba(255, 247, 238, 0.04);
+  --ds-desk-glow: rgba(224, 138, 100, 0.1);
+}
+
+/* --- codex light : graphite ink, emerald, blueprint edges -------------- */
+:root[data-theme-family="codex"][data-theme="light"] {
+  color-scheme: light;
+
+  --ds-bg: #f6f6f7;
+  --ds-bg-elevated: #ffffff;
+  --ds-surface: #ffffff;
+  --ds-surface-2: #f2f2f4;
+  --ds-surface-3: #e8e8eb;
+  --ds-border: #dcdce0;
+  --ds-border-strong: #c3c3c9;
+  --ds-text: #161618;
+  --ds-text-soft: #3c3c42;
+  --ds-text-muted: #5f5f67;
+  --ds-text-faint: #86868e;
+  --ds-heading: #0e0e10;
+  --ds-strong: #000000;
+
+  --ds-accent: #0a7059;
+  --ds-accent-2: #0a6b57;
+  --ds-accent-soft: rgba(11, 122, 99, 0.1);
+  --ds-accent-fill: #0b7a63;
+  --ds-accent-fill-2: #0a6b57;
+  --ds-on-accent: #f0fff9;
+  --ds-accent-glow: rgba(11, 122, 99, 0.22);
+  --ds-focus: #0b7a63;
+  --ds-active-border: #9ccfc3;
+
+  --ds-user: #e6ebea;
+  --ds-user-2: #eef2f1;
+  --ds-user-border: #c9d5d1;
+  --ds-user-text: #10191a;
+
+  --ds-ok: #167348;
+  --ds-warn: #8a5a00;
+  --ds-danger: #b42318;
+  --ds-danger-fill: #a82017;
+  --ds-danger-fill-2: #c4372c;
+  --ds-success-bg: rgba(22, 115, 72, 0.09);
+  --ds-success-border: rgba(22, 115, 72, 0.3);
+  --ds-waiting-bg: #f2f2f4;
+  --ds-waiting-border: #dedee4;
+  --ds-error-bg: #fdeeec;
+  --ds-error-border: #f2c3be;
+  --ds-error-text: #8f1f16;
+
+  --ds-topbar: rgba(255, 255, 255, 0.9);
+  --ds-composer: rgba(255, 255, 255, 0.95);
+  --ds-menu: rgba(255, 255, 255, 0.99);
+  --ds-menu-sep: #ececef;
+  --ds-scroll: rgba(255, 255, 255, 0.96);
+  --ds-overlay: rgba(18, 20, 22, 0.38);
+  --ds-tab: rgba(232, 232, 235, 0.72);
+  --ds-tint: rgba(18, 20, 22, 0.025);
+  --ds-goal-tint: rgba(138, 90, 0, 0.04);
+  --ds-goal-tint-2: rgba(255, 255, 255, 0.45);
+
+  --ds-queue-bg: #f6f7f7;
+  --ds-queue-border: #e0e1e3;
+  --ds-command-bg: #f1f4f3;
+  --ds-command-border: rgba(11, 122, 99, 0.28);
+  --ds-command-text: #3d4a46;
+  --ds-system-bg: #f3f4f4;
+  --ds-system-border: #e2e3e5;
+  --ds-code-bg: #f1f2f3;
+  --ds-code-border: #dddde1;
+  --ds-assistant-edge: #8aa69e;
+  --ds-spinner-track: #d8dadb;
+
+  --ds-bubble-shadow-color: rgba(18, 20, 22, 0.07);
+  --ds-sheet-shadow-color: rgba(18, 20, 22, 0.22);
+  --ds-desk-dot: rgba(18, 20, 22, 0.05);
+  --ds-desk-glow: rgba(11, 122, 99, 0.07);
+}
+
+/* --- codex dark : near-black graphite, mint signal --------------------- */
+:root[data-theme-family="codex"][data-theme="dark"] {
+  color-scheme: dark;
+
+  --ds-bg: #0b0c0e;
+  --ds-bg-elevated: #111214;
+  --ds-surface: #15171a;
+  --ds-surface-2: #1a1c20;
+  --ds-surface-3: #22252a;
+  --ds-border: #2a2e34;
+  --ds-border-strong: #3d434b;
+  --ds-text: #e9ecef;
+  --ds-text-soft: #c1c7cd;
+  --ds-text-muted: #929aa3;
+  --ds-text-faint: #6e767f;
+  --ds-heading: #f7fafb;
+  --ds-strong: #ffffff;
+
+  --ds-accent: #2ec4a0;
+  --ds-accent-2: #55d9b6;
+  --ds-accent-soft: rgba(46, 196, 160, 0.13);
+  --ds-accent-fill: #1faf8c;
+  --ds-accent-fill-2: #2ec4a0;
+  --ds-on-accent: #04120e;
+  --ds-accent-glow: rgba(46, 196, 160, 0.28);
+  --ds-focus: #2ec4a0;
+  --ds-active-border: #2a5c4e;
+
+  --ds-user: #122a24;
+  --ds-user-2: #173b31;
+  --ds-user-border: #24594a;
+  --ds-user-text: #ddf7ee;
+
+  --ds-ok: #4fd1a1;
+  --ds-warn: #e7b96b;
+  --ds-danger: #ff8f86;
+  --ds-danger-fill: #b3352c;
+  --ds-danger-fill-2: #c94036;
+  --ds-success-bg: rgba(79, 209, 161, 0.1);
+  --ds-success-border: rgba(79, 209, 161, 0.3);
+  --ds-waiting-bg: #1a1c20;
+  --ds-waiting-border: #35393e;
+  --ds-error-bg: rgba(96, 30, 26, 0.42);
+  --ds-error-border: rgba(255, 143, 134, 0.32);
+  --ds-error-text: #ffa9a1;
+
+  --ds-topbar: rgba(11, 12, 14, 0.88);
+  --ds-composer: rgba(11, 12, 14, 0.95);
+  --ds-menu: rgba(21, 23, 26, 0.98);
+  --ds-menu-sep: #24272b;
+  --ds-scroll: rgba(26, 28, 32, 0.95);
+  --ds-overlay: rgba(0, 0, 0, 0.72);
+  --ds-tab: rgba(34, 37, 42, 0.75);
+  --ds-tint: rgba(235, 245, 242, 0.03);
+  --ds-goal-tint: rgba(231, 185, 107, 0.05);
+  --ds-goal-tint-2: rgba(21, 23, 26, 0.35);
+
+  --ds-queue-bg: #15181a;
+  --ds-queue-border: #2c3137;
+  --ds-command-bg: #141719;
+  --ds-command-border: rgba(46, 196, 160, 0.25);
+  --ds-command-text: #bcc7c4;
+  --ds-system-bg: #15171a;
+  --ds-system-border: #2a2e34;
+  --ds-code-bg: #0a0c0d;
+  --ds-code-border: #272b30;
+  --ds-assistant-edge: #2e5b4e;
+  --ds-spinner-track: #333a41;
+
+  --ds-bubble-shadow-color: rgba(0, 0, 0, 0.4);
+  --ds-sheet-shadow-color: rgba(0, 0, 0, 0.55);
+  --ds-desk-dot: rgba(235, 245, 242, 0.04);
+  --ds-desk-glow: rgba(46, 196, 160, 0.08);
+}
+
+/* --- mac light : system grouped background, vibrancy, system blue ------ */
+:root[data-theme-family="mac"][data-theme="light"] {
+  color-scheme: light;
+
+  --ds-bg: #f2f2f7;
+  --ds-bg-elevated: #ffffff;
+  --ds-surface: #ffffff;
+  --ds-surface-2: #f7f7fa;
+  --ds-surface-3: #ececf2;
+  --ds-border: rgba(60, 60, 67, 0.2);
+  --ds-border-strong: rgba(60, 60, 67, 0.36);
+  --ds-text: #1c1c1e;
+  --ds-text-soft: #3c3c43;
+  --ds-text-muted: #5c5c62;
+  --ds-text-faint: #8e8e93;
+  --ds-heading: #000000;
+  --ds-strong: #000000;
+
+  --ds-accent: #005fb8;
+  --ds-accent-2: #0057b8;
+  --ds-accent-soft: rgba(0, 122, 255, 0.12);
+  --ds-accent-fill: #0068d9;
+  --ds-accent-fill-2: #0056b8;
+  --ds-on-accent: #ffffff;
+  --ds-accent-glow: rgba(0, 122, 255, 0.26);
+  --ds-focus: #007aff;
+  --ds-active-border: rgba(0, 122, 255, 0.42);
+
+  --ds-user: #0a58b8;
+  --ds-user-2: #0e66cc;
+  --ds-user-border: #0a4f9e;
+  --ds-user-text: #ffffff;
+
+  --ds-ok: #1d7531;
+  --ds-warn: #b25000;
+  --ds-danger: #d70015;
+  --ds-danger-fill: #c1121f;
+  --ds-danger-fill-2: #a8000f;
+  --ds-success-bg: rgba(52, 199, 89, 0.12);
+  --ds-success-border: rgba(36, 138, 61, 0.3);
+  --ds-waiting-bg: #f7f7fa;
+  --ds-waiting-border: #dcdce2;
+  --ds-error-bg: #fff1f0;
+  --ds-error-border: #ffc9c4;
+  --ds-error-text: #b3261e;
+
+  --ds-topbar: rgba(246, 246, 249, 0.72);
+  --ds-composer: rgba(246, 246, 249, 0.78);
+  --ds-menu: rgba(255, 255, 255, 0.82);
+  --ds-menu-sep: rgba(60, 60, 67, 0.12);
+  --ds-scroll: rgba(255, 255, 255, 0.86);
+  --ds-overlay: rgba(0, 0, 0, 0.28);
+  --ds-tab: rgba(118, 118, 128, 0.12);
+  --ds-tint: rgba(118, 118, 128, 0.06);
+  --ds-goal-tint: rgba(178, 80, 0, 0.04);
+  --ds-goal-tint-2: rgba(255, 255, 255, 0.35);
+
+  --ds-queue-bg: #f7f7fa;
+  --ds-queue-border: #e5e5ea;
+  --ds-command-bg: #f5f5f7;
+  --ds-command-border: rgba(60, 60, 67, 0.22);
+  --ds-command-text: #48484a;
+  --ds-system-bg: #f2f2f7;
+  --ds-system-border: #e5e5ea;
+  --ds-code-bg: #f5f5f7;
+  --ds-code-border: #e5e5ea;
+  --ds-assistant-edge: #c7c7cc;
+  --ds-spinner-track: #d1d1d6;
+
+  --ds-bubble-shadow-color: rgba(0, 0, 0, 0.06);
+  --ds-sheet-shadow-color: rgba(0, 0, 0, 0.2);
+  --ds-desk-dot: rgba(60, 60, 67, 0.05);
+  --ds-desk-glow: rgba(0, 122, 255, 0.07);
+}
+
+/* --- mac dark : elevated system grays, vibrant blue -------------------- */
+:root[data-theme-family="mac"][data-theme="dark"] {
+  color-scheme: dark;
+
+  --ds-bg: #1c1c1e;
+  --ds-bg-elevated: #2c2c2e;
+  --ds-surface: #242426;
+  --ds-surface-2: #2c2c2e;
+  --ds-surface-3: #3a3a3c;
+  --ds-border: rgba(84, 84, 88, 0.55);
+  --ds-border-strong: rgba(120, 120, 128, 0.7);
+  --ds-text: #f2f2f7;
+  --ds-text-soft: #ebebf0;
+  --ds-text-muted: #a1a1a6;
+  --ds-text-faint: #8e8e93;
+  --ds-heading: #ffffff;
+  --ds-strong: #ffffff;
+
+  --ds-accent: #0a84ff;
+  --ds-accent-2: #409cff;
+  --ds-accent-soft: rgba(10, 132, 255, 0.18);
+  --ds-accent-fill: #0a6fd6;
+  --ds-accent-fill-2: #0a60bf;
+  --ds-on-accent: #ffffff;
+  --ds-accent-glow: rgba(10, 132, 255, 0.3);
+  --ds-focus: #409cff;
+  --ds-active-border: rgba(10, 132, 255, 0.5);
+
+  --ds-user: #0a4f9e;
+  --ds-user-2: #0a5fb8;
+  --ds-user-border: #0a4690;
+  --ds-user-text: #ffffff;
+
+  --ds-ok: #30d158;
+  --ds-warn: #ffd60a;
+  --ds-danger: #ff6961;
+  --ds-danger-fill: #c7261c;
+  --ds-danger-fill-2: #d62b21;
+  --ds-success-bg: rgba(48, 209, 88, 0.12);
+  --ds-success-border: rgba(48, 209, 88, 0.32);
+  --ds-waiting-bg: #2c2c2e;
+  --ds-waiting-border: #414146;
+  --ds-error-bg: rgba(255, 69, 58, 0.12);
+  --ds-error-border: rgba(255, 69, 58, 0.35);
+  --ds-error-text: #ffb4ab;
+
+  --ds-topbar: rgba(28, 28, 30, 0.7);
+  --ds-composer: rgba(28, 28, 30, 0.76);
+  --ds-menu: rgba(44, 44, 46, 0.82);
+  --ds-menu-sep: rgba(84, 84, 88, 0.5);
+  --ds-scroll: rgba(44, 44, 46, 0.82);
+  --ds-overlay: rgba(0, 0, 0, 0.55);
+  --ds-tab: rgba(118, 118, 128, 0.24);
+  --ds-tint: rgba(255, 255, 255, 0.04);
+  --ds-goal-tint: rgba(255, 214, 10, 0.04);
+  --ds-goal-tint-2: rgba(28, 28, 30, 0.35);
+
+  --ds-queue-bg: #242426;
+  --ds-queue-border: #3a3a3c;
+  --ds-command-bg: #242426;
+  --ds-command-border: rgba(84, 84, 88, 0.6);
+  --ds-command-text: #c7c7cc;
+  --ds-system-bg: #242426;
+  --ds-system-border: #3a3a3c;
+  --ds-code-bg: #141416;
+  --ds-code-border: #3a3a3c;
+  --ds-assistant-edge: #545458;
+  --ds-spinner-track: #48484a;
+
+  --ds-bubble-shadow-color: rgba(0, 0, 0, 0.4);
+  --ds-sheet-shadow-color: rgba(0, 0, 0, 0.55);
+  --ds-desk-dot: rgba(255, 255, 255, 0.04);
+  --ds-desk-glow: rgba(10, 132, 255, 0.1);
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   3. Contract — app variables mapped 1:1 onto the semantic tokens
+   Only applied when a family is active, so dropping this file in without
+   theme.js leaves the original style.css palette untouched.
+   ────────────────────────────────────────────────────────────────────────── */
+
+:root[data-theme-family] {
+  --bg: var(--ds-bg);
+  --bg-elevated: var(--ds-bg-elevated);
+  --panel: var(--ds-surface);
+  --panel-2: var(--ds-surface-2);
+  --panel-3: var(--ds-surface-3);
+  --border: var(--ds-border);
+  --border-strong: var(--ds-border-strong);
+  --text: var(--ds-text);
+  --text-soft: var(--ds-text-soft);
+  --muted: var(--ds-text-muted);
+  --faint: var(--ds-text-faint);
+  --accent: var(--ds-accent);
+  --accent-2: var(--ds-accent-2);
+  --accent-soft: var(--ds-accent-soft);
+  --user: var(--ds-user);
+  --user-2: var(--ds-user-2);
+  --ok: var(--ds-ok);
+  --warn: var(--ds-warn);
+  --danger: var(--ds-danger);
+  --radius-sm: var(--ds-radius-sm);
+  --radius-md: var(--ds-radius-md);
+  --radius-lg: var(--ds-radius-lg);
+  --radius-xl: var(--ds-radius-xl);
+  --shadow-1: var(--ds-shadow-1);
+  --shadow-2: var(--ds-shadow-2);
+  --topbar-bg: var(--ds-topbar);
+  --composer-bg: var(--ds-composer);
+  --user-border: var(--ds-user-border);
+  --user-text: var(--ds-user-text);
+  --assistant-edge: var(--ds-assistant-edge);
+  --command-border: var(--ds-command-border);
+  --command-bg: var(--ds-command-bg);
+  --command-text: var(--ds-command-text);
+  --system-bg: var(--ds-system-bg);
+  --system-border: var(--ds-system-border);
+  --error-bg: var(--ds-error-bg);
+  --error-border: var(--ds-error-border);
+  --error-text: var(--ds-error-text);
+  --heading: var(--ds-heading);
+  --code-bg: var(--ds-code-bg);
+  --code-border: var(--ds-code-border);
+  --strong: var(--ds-strong);
+  --waiting-bg: var(--ds-waiting-bg);
+  --waiting-border: var(--ds-waiting-border);
+  --spinner-track: var(--ds-spinner-track);
+  --menu-bg: var(--ds-menu);
+  --menu-sep: var(--ds-menu-sep);
+  --queue-bg: var(--ds-queue-bg);
+  --queue-border: var(--ds-queue-border);
+  --focus-border: var(--ds-focus);
+  --active-border: var(--ds-active-border);
+  --scroll-bg: var(--ds-scroll);
+  --goal-tint: var(--ds-goal-tint);
+  --goal-tint-2: var(--ds-goal-tint-2);
+  --backdrop: var(--ds-overlay);
+  --sheet-shadow: var(--ds-sheet-shadow-color);
+  --bubble-shadow: var(--ds-bubble-shadow-color);
+  --tab-bg: var(--ds-tab);
+  --surface-tint: var(--ds-tint);
+  --success-bg: var(--ds-success-bg);
+  --success-border: var(--ds-success-border);
+  --danger-fill: var(--ds-danger-fill);
+  --danger-fill-2: var(--ds-danger-fill-2);
+  --accent-glow: var(--ds-accent-glow);
+  --desk-dot: var(--ds-desk-dot);
+  --desk-glow: var(--ds-desk-glow);
+  --desk-shadow: var(--ds-desk-shadow);
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   4. Base
+   ────────────────────────────────────────────────────────────────────────── */
+
+[data-theme-family] body {
+  background:
+    radial-gradient(120% 60% at 50% -10%, var(--ds-desk-glow), transparent 60%),
+    var(--ds-bg);
+  color: var(--ds-text);
+  font-family: var(--ds-font-sans);
+  letter-spacing: var(--ds-tracking-body);
+}
+
+[data-theme-family] ::selection {
+  background: var(--ds-accent-soft);
+  color: var(--ds-text);
+}
+
+[data-theme-family] :focus-visible,
+[data-theme-family] .approval-reject:focus-visible,
+[data-theme-family] .approval-allow:focus-visible {
+  outline: var(--ds-focus-width) solid var(--ds-focus);
+  outline-offset: var(--ds-focus-offset);
+}
+
+[data-theme-family] .text-button {
+  color: var(--ds-accent-2);
+}
+
+[data-theme-family] .text-button:hover {
+  color: var(--ds-accent-2);
+}
+
+[data-theme-family] .bubble a,
+[data-theme-family] .waiting-bar a,
+[data-theme-family] .question-detail summary {
+  color: var(--ds-accent-2);
+  text-decoration-color: var(--ds-accent-soft);
+}
+
+[data-theme-family] .bubble li::marker {
+  color: var(--ds-accent-2);
+}
+
+/* Scrollbars inherit the family border color. */
+[data-theme-family] .conversation,
+[data-theme-family] .session-list,
+[data-theme-family] .question-card,
+[data-theme-family] .command-menu,
+[data-theme-family] .queue-bar {
+  scrollbar-color: var(--ds-border-strong) transparent;
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   5. Components — refinements for the markup that already exists
+   Each section maps onto a primitive: surface, button, chip, input, row,
+   group header, badge, dialog, sheet, popover, avatar, skeleton.
+   ────────────────────────────────────────────────────────────────────────── */
+
+/* --- surface / card ----------------------------------------------------- */
+
+[data-theme-family] .topbar {
+  background: var(--ds-topbar);
+  border-bottom-color: var(--ds-border);
+}
+
+[data-theme-family] .topbar::after {
+  background: linear-gradient(90deg, transparent, var(--ds-accent-soft), transparent);
+}
+
+[data-theme-family] .composer {
+  background: var(--ds-composer);
+  border-top-color: var(--ds-border);
+}
+
+[data-theme-family] .composer::before {
+  background: linear-gradient(90deg, transparent, var(--ds-accent-soft), transparent);
+}
+
+[data-theme-family] .bubble.assistant {
+  background: var(--ds-surface-2);
+  border-color: var(--ds-border);
+  border-left-color: var(--ds-assistant-edge);
+}
+
+[data-theme-family] .bubble.user {
+  background: linear-gradient(180deg, var(--ds-user-2), var(--ds-user));
+  border-color: var(--ds-user-border);
+  color: var(--ds-user-text);
+  box-shadow: var(--ds-bubble-shadow);
+}
+
+[data-theme-family] .bubble.system {
+  background: var(--ds-system-bg);
+  border-color: var(--ds-system-border);
+  color: var(--ds-text-muted);
+}
+
+[data-theme-family] .bubble.command {
+  background: var(--ds-command-bg);
+  border-color: var(--ds-command-border);
+  color: var(--ds-command-text);
+}
+
+[data-theme-family] .bubble.error {
+  background: var(--ds-error-bg);
+  border-color: var(--ds-error-border);
+  border-left-color: var(--ds-danger);
+  color: var(--ds-error-text);
+}
+
+[data-theme-family] .bubble code,
+[data-theme-family] .bubble pre,
+[data-theme-family] .code-block pre {
+  background: var(--ds-code-bg);
+  border-color: var(--ds-code-border);
+}
+
+[data-theme-family] .bubble th {
+  background: var(--ds-tint);
+  color: var(--ds-heading);
+}
+
+[data-theme-family] .bubble blockquote {
+  border-left-color: var(--ds-border-strong);
+}
+
+[data-theme-family] .question-card {
+  background: linear-gradient(180deg, var(--ds-waiting-bg), var(--ds-surface-2));
+  border-top-color: var(--ds-waiting-border);
+}
+
+[data-theme-family] .waiting-bar {
+  background: var(--ds-waiting-bg);
+  border-color: var(--ds-waiting-border);
+  color: var(--ds-warn);
+}
+
+[data-theme-family] .banner {
+  background: var(--ds-error-bg);
+  border-color: var(--ds-error-border);
+  color: var(--ds-error-text);
+}
+
+[data-theme-family] .banner[data-tone="ok"] {
+  background: var(--ds-success-bg);
+  border-color: var(--ds-success-border);
+  color: var(--ds-ok);
+}
+
+[data-theme-family] .goal-bar {
+  background: linear-gradient(180deg, var(--ds-goal-tint), var(--ds-goal-tint-2));
+}
+
+[data-theme-family] .queue-item {
+  background: var(--ds-queue-bg);
+  border-color: var(--ds-queue-border);
+}
+
+[data-theme-family] .scroll-bottom {
+  background: var(--ds-scroll);
+  border-color: var(--ds-border-strong);
+}
+
+[data-theme-family] .image-chip {
+  background: var(--ds-surface-2);
+  border-color: var(--ds-border);
+}
+
+/* --- primary button: accent fill + guaranteed on-accent text ------------ */
+
+[data-theme-family] .send-button,
+[data-theme-family] .question-submit,
+[data-theme-family] .dialog-action.primary {
+  background: linear-gradient(160deg, var(--ds-accent-fill-2), var(--ds-accent-fill));
+  color: var(--ds-on-accent);
+}
+
+[data-theme-family] .send-button {
+  box-shadow: 0 4px 14px var(--ds-accent-glow);
+}
+
+[data-theme-family] .dialog-action.primary.danger {
+  background: linear-gradient(160deg, var(--ds-danger-fill-2), var(--ds-danger-fill));
+  color: var(--ds-on-danger);
+}
+
+[data-theme-family] .question-submit:disabled,
+[data-theme-family] .send-button:disabled,
+[data-theme-family] .image-button:disabled,
+[data-theme-family] .dialog-action:disabled,
+[data-theme-family] .load-more-button:disabled,
+[data-theme-family] .code-copy:disabled {
+  opacity: 0.5;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+/* --- secondary / ghost / icon button ----------------------------------- */
+
+[data-theme-family] .icon-button,
+[data-theme-family] .image-button {
+  background: var(--ds-surface);
+  border-color: var(--ds-border);
+  color: var(--ds-text-soft);
+  border-radius: var(--ds-radius-sm);
+}
+
+[data-theme-family] .image-button {
+  border-radius: var(--ds-radius-pill);
+}
+
+[data-theme-family] .icon-button:hover,
+[data-theme-family] .icon-button:active {
+  background: var(--ds-surface-3);
+  border-color: var(--ds-border-strong);
+  color: var(--ds-text);
+}
+
+[data-theme-family] .goal-action,
+[data-theme-family] .queue-action,
+[data-theme-family] .model-refresh,
+[data-theme-family] .code-copy,
+[data-theme-family] .history-button,
+[data-theme-family] .load-more-button {
+  background: var(--ds-surface);
+  border-color: var(--ds-border);
+  color: var(--ds-text-muted);
+  border-radius: var(--ds-radius-xs);
+}
+
+[data-theme-family] .goal-action:hover,
+[data-theme-family] .queue-action:hover,
+[data-theme-family] .model-refresh:hover,
+[data-theme-family] .code-copy:hover,
+[data-theme-family] .load-more-button:hover {
+  background: var(--ds-surface-3);
+  color: var(--ds-text);
+}
+
+[data-theme-family] .question-skip,
+[data-theme-family] .dialog-action {
+  background: var(--ds-surface);
+  border-color: var(--ds-border);
+  color: var(--ds-text-soft);
+}
+
+[data-theme-family] .dialog-action.cancel {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ds-text-muted);
+}
+
+[data-theme-family] .dialog-action.danger {
+  background: var(--ds-error-bg);
+  border-color: var(--ds-error-border);
+  color: var(--ds-danger);
+}
+
+[data-theme-family] .question-option.selected {
+  border-color: var(--ds-accent);
+  background: var(--ds-accent-soft);
+  color: var(--ds-text);
+  box-shadow: inset 0 0 0 1px var(--ds-accent-soft);
+}
+
+/* --- chip / segmented control ------------------------------------------ */
+
+[data-theme-family] .plan-chip {
+  background: var(--ds-accent-soft);
+  border-color: var(--ds-active-border);
+  color: var(--ds-accent-2);
+}
+
+[data-theme-family] .context-meter,
+[data-theme-family] .sort-toggle,
+[data-theme-family] .lang-toggle {
+  background: var(--ds-surface);
+  border-color: var(--ds-border);
+  color: var(--ds-text-muted);
+}
+
+[data-theme-family] .context-meter[data-level="warn"] {
+  color: var(--ds-warn);
+  border-color: var(--ds-waiting-border);
+  background: var(--ds-waiting-bg);
+}
+
+[data-theme-family] .context-meter[data-level="danger"] {
+  color: var(--ds-danger);
+  border-color: var(--ds-error-border);
+  background: var(--ds-error-bg);
+}
+
+[data-theme-family] .goal-phase {
+  color: var(--ds-warn);
+  border-color: var(--ds-waiting-border);
+}
+
+[data-theme-family] .goal-phase[data-phase="paused"] {
+  color: var(--ds-text-muted);
+  border-color: var(--ds-border-strong);
+}
+
+[data-theme-family] .goal-phase[data-phase="blocked"] {
+  color: var(--ds-danger);
+  border-color: var(--ds-error-border);
+}
+
+[data-theme-family] .goal-phase[data-phase="complete"] {
+  color: var(--ds-ok);
+  border-color: var(--ds-success-border);
+}
+
+[data-theme-family] .tab-count,
+[data-theme-family] .group-count {
+  background: var(--ds-surface-3);
+  color: var(--ds-text-muted);
+}
+
+[data-theme-family] .view-switch {
+  background: var(--ds-surface);
+  border-color: var(--ds-border);
+}
+
+[data-theme-family] .view-option {
+  color: var(--ds-text-muted);
+  border-radius: var(--ds-radius-pill);
+}
+
+[data-theme-family] .view-option.is-active {
+  background: var(--ds-surface-3);
+  color: var(--ds-text);
+  box-shadow: var(--ds-shadow-1);
+}
+
+[data-theme-family] .sheet-tab {
+  color: var(--ds-text-muted);
+}
+
+[data-theme-family] .sheet-tab.is-active {
+  background: var(--ds-surface);
+  border-color: var(--ds-border);
+  color: var(--ds-text);
+  box-shadow: var(--ds-shadow-1);
+}
+
+[data-theme-family] .sheet-actions .text-button {
+  background: var(--ds-accent-soft);
+  border-color: var(--ds-active-border);
+  color: var(--ds-accent-2);
+}
+
+/* The four drawer actions must never shrink into each other: at 390px the
+   title is the only flexible item, at 320px the media query below drops
+   labels so the cluster still fits on one row. */
+[data-theme-family] .sheet-actions > * {
+  flex: 0 0 auto;
+}
+
+[data-theme-family] .notify-toggle[aria-pressed="true"] {
+  background: var(--ds-success-bg);
+  border-color: var(--ds-success-border);
+  color: var(--ds-ok);
+}
+
+/* --- input / select ---------------------------------------------------- */
+
+[data-theme-family] #promptInput,
+[data-theme-family] .session-search,
+[data-theme-family] .question-custom,
+[data-theme-family] .dialog-input,
+[data-theme-family] .goal-editor textarea,
+[data-theme-family] .queue-item textarea,
+[data-theme-family] .model-select,
+[data-theme-family] .preset-select {
+  background: var(--ds-surface);
+  border-color: var(--ds-border);
+  color: var(--ds-text);
+  border-radius: var(--ds-radius-sm);
+}
+
+[data-theme-family] #promptInput::placeholder,
+[data-theme-family] .session-search::placeholder,
+[data-theme-family] .dialog-input::placeholder {
+  color: var(--ds-text-faint);
+}
+
+[data-theme-family] #promptInput:focus,
+[data-theme-family] .session-search:focus,
+[data-theme-family] .question-custom:focus,
+[data-theme-family] .dialog-input:focus {
+  border-color: var(--ds-focus);
+  box-shadow: var(--ds-focus-ring);
+  outline: none;
+}
+
+[data-theme-family] .model-select,
+[data-theme-family] .preset-select {
+  color: var(--ds-text-soft);
+}
+
+[data-theme-family] .model-select:focus-visible,
+[data-theme-family] .preset-select:focus-visible {
+  outline: var(--ds-focus-width) solid var(--ds-focus);
+  outline-offset: 1px;
+}
+
+/* --- list row / group header ------------------------------------------- */
+
+[data-theme-family] .session-row {
+  border-radius: var(--ds-radius-md);
+}
+
+[data-theme-family] .session-row:hover {
+  background: var(--ds-tint);
+}
+
+[data-theme-family] .session-row.active {
+  border-color: var(--ds-active-border);
+  background: linear-gradient(100deg, var(--ds-accent-soft), transparent 82%);
+  box-shadow: inset 3px 0 0 var(--ds-accent);
+}
+
+[data-theme-family] .session-open {
+  border-radius: var(--ds-radius-md);
+}
+
+[data-theme-family] .session-group-header {
+  background: var(--ds-bg-elevated);
+  color: var(--ds-text-muted);
+  border-radius: var(--ds-radius-sm);
+}
+
+[data-theme-family] .session-group-header.is-current {
+  border-color: var(--ds-active-border);
+  background: linear-gradient(100deg, var(--ds-accent-soft), var(--ds-bg-elevated) 82%);
+  color: var(--ds-text-soft);
+}
+
+[data-theme-family] .session-group-header.is-current .group-icon {
+  color: var(--ds-accent);
+}
+
+[data-theme-family] .group-icon::before {
+  background: var(--ds-bg-elevated);
+}
+
+[data-theme-family] .group-more {
+  border-color: var(--ds-border);
+  color: var(--ds-text-muted);
+}
+
+[data-theme-family] .group-more:hover {
+  background: var(--ds-accent-soft);
+  color: var(--ds-accent-2);
+}
+
+/* Selected rows/options paint their label on accent-soft. `--ds-accent` is
+   tuned for solid surfaces (macOS blue is 4.25:1 on dark), so small selected
+   text uses `--ds-accent-2`, which clears AA in all six palettes. */
+[data-theme-family] .view-menu-option.is-selected,
+[data-theme-family] .appearance-option.is-selected,
+[data-theme-family] .appearance-option.is-selected .appearance-hint,
+[data-theme-family] .appearance-mode.is-selected,
+[data-theme-family] .group-more:active {
+  color: var(--ds-accent-2);
+}
+
+[data-theme-family] .session-more {
+  color: var(--ds-text-faint);
+}
+
+[data-theme-family] .session-more:hover,
+[data-theme-family] .session-more:active {
+  background: var(--ds-surface-3);
+  color: var(--ds-text);
+}
+
+/* --- avatar / skeleton -------------------------------------------------- */
+
+[data-theme-family] .session-avatar {
+  border-radius: var(--ds-radius-md);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+[data-theme-family] .session-row.active .session-avatar {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 0 0 2px var(--ds-accent-soft);
+}
+
+[data-theme-family] .skeleton-avatar,
+[data-theme-family] .skeleton-lines span {
+  background: linear-gradient(90deg, var(--ds-surface-2) 25%, var(--ds-surface-3) 37%, var(--ds-surface-2) 63%);
+  background-size: 400% 100%;
+}
+
+[data-theme-family] .skeleton-avatar {
+  border-radius: var(--ds-radius-md);
+}
+
+/* --- dialog ------------------------------------------------------------ */
+
+[data-theme-family] .dialog-card {
+  background: var(--ds-bg-elevated);
+  border-color: var(--ds-border-strong);
+  box-shadow: var(--ds-shadow-3);
+  border-radius: var(--ds-radius-xl);
+}
+
+[data-theme-family] .dialog-grip {
+  background: var(--ds-border-strong);
+}
+
+[data-theme-family] .dialog-action {
+  border-radius: var(--ds-radius-md);
+}
+
+/* --- sheet / drawer ---------------------------------------------------- */
+
+[data-theme-family] .sheet-panel {
+  background: linear-gradient(180deg, var(--ds-bg-elevated), var(--ds-bg) 140%);
+  border-right-color: var(--ds-border);
+  border-radius: 0 var(--ds-radius-xl) var(--ds-radius-xl) 0;
+  box-shadow: 16px 0 48px var(--ds-sheet-shadow-color);
+}
+
+[data-theme-family] .sheet-header,
+[data-theme-family] .sheet-foot,
+[data-theme-family] .list-more,
+[data-theme-family] .preset-bar {
+  border-color: var(--ds-border);
+}
+
+[data-theme-family] .preset-bar {
+  background: var(--ds-tint);
+}
+
+[data-theme-family] .sheet-foot {
+  color: var(--ds-text-faint);
+}
+
+/* --- popover / menu ---------------------------------------------------- */
+
+[data-theme-family] .command-menu {
+  background: var(--ds-menu);
+  border-color: var(--ds-border-strong);
+  border-radius: var(--ds-radius-md);
+  box-shadow: var(--ds-shadow-2);
+}
+
+[data-theme-family] .command-item {
+  border-bottom-color: var(--ds-menu-sep);
+  color: var(--ds-text);
+}
+
+[data-theme-family] .command-item:hover,
+[data-theme-family] .command-item:active {
+  background: var(--ds-surface-3);
+}
+
+[data-theme-family] .command-name {
+  color: var(--ds-accent-2);
+}
+
+/* --- misc chrome -------------------------------------------------------- */
+
+[data-theme-family] .spinner {
+  border-color: var(--ds-spinner-track);
+  border-top-color: var(--ds-accent);
+}
+
+[data-theme-family] .session-status {
+  border-color: var(--ds-bg-elevated);
+}
+
+[data-theme-family] .session-status.running {
+  box-shadow: 0 0 0 3px var(--ds-success-bg);
+}
+
+[data-theme-family] .session-subtitle[data-state="running"]::before {
+  box-shadow: 0 0 0 3px var(--ds-success-bg);
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   6. Primitives — .ds-* classes for new markup / gradual migration
+   ────────────────────────────────────────────────────────────────────────── */
+
+.ds-surface {
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-md);
+  color: var(--ds-text);
+}
+
+.ds-card {
+  background: var(--ds-bg-elevated);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-lg);
+  box-shadow: var(--ds-shadow-1);
+  padding: var(--ds-space-4);
+  color: var(--ds-text);
+}
+
+.ds-card__title {
+  margin: 0 0 var(--ds-space-1);
+  color: var(--ds-heading);
+  font-size: var(--ds-text-lg);
+  font-weight: 650;
+  line-height: var(--ds-leading-tight);
+}
+
+.ds-card__meta {
+  color: var(--ds-text-muted);
+  font-size: var(--ds-text-xs);
+}
+
+.ds-divider {
+  height: 1px;
+  border: 0;
+  margin: var(--ds-space-3) 0;
+  background: var(--ds-border);
+}
+
+/* buttons */
+
+.ds-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ds-space-1);
+  min-height: 36px;
+  padding: 0 var(--ds-space-3);
+  border: 1px solid transparent;
+  border-radius: var(--ds-radius-sm);
+  background: transparent;
+  color: var(--ds-text);
+  font: inherit;
+  font-size: var(--ds-text-sm);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  transition:
+    background var(--ds-duration-fast) var(--ds-ease-standard),
+    border-color var(--ds-duration-fast) var(--ds-ease-standard),
+    color var(--ds-duration-fast) var(--ds-ease-standard),
+    transform var(--ds-duration-fast) var(--ds-ease-standard);
+}
+
+.ds-btn:active {
+  transform: scale(0.98);
+}
+
+.ds-btn:disabled,
+.ds-btn[aria-disabled="true"] {
+  opacity: 0.5;
+  box-shadow: none;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.ds-btn--primary {
+  background: linear-gradient(160deg, var(--ds-accent-fill-2), var(--ds-accent-fill));
+  color: var(--ds-on-accent);
+  box-shadow: 0 2px 10px var(--ds-accent-glow);
+}
+
+.ds-btn--secondary {
+  background: var(--ds-surface);
+  border-color: var(--ds-border);
+  color: var(--ds-text-soft);
+}
+
+.ds-btn--ghost {
+  background: transparent;
+  color: var(--ds-accent-2);
+}
+
+.ds-btn--danger {
+  background: var(--ds-error-bg);
+  border-color: var(--ds-error-border);
+  color: var(--ds-danger);
+}
+
+.ds-btn--icon {
+  width: 36px;
+  min-width: 36px;
+  padding: 0;
+  border-radius: var(--ds-radius-sm);
+}
+
+.ds-btn[aria-pressed="true"],
+.ds-btn.is-selected {
+  background: var(--ds-accent-soft);
+  border-color: var(--ds-active-border);
+  color: var(--ds-accent-2);
+}
+
+/* chips + badges */
+
+.ds-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-1);
+  min-height: 24px;
+  padding: 0 var(--ds-space-2);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-surface);
+  color: var(--ds-text-muted);
+  font-size: var(--ds-text-2xs);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.ds-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-surface-3);
+  color: var(--ds-text-muted);
+  font-size: var(--ds-text-2xs);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.ds-badge--ok {
+  background: var(--ds-success-bg);
+  color: var(--ds-ok);
+}
+
+.ds-badge--warn {
+  background: var(--ds-waiting-bg);
+  color: var(--ds-warn);
+}
+
+.ds-badge--danger {
+  background: var(--ds-error-bg);
+  color: var(--ds-danger);
+}
+
+/* segmented control */
+
+.ds-segmented {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-surface);
+}
+
+.ds-segmented__item {
+  border: 0;
+  border-radius: var(--ds-radius-pill);
+  background: transparent;
+  color: var(--ds-text-muted);
+  font: inherit;
+  font-size: var(--ds-text-xs);
+  line-height: 20px;
+  padding: 2px 10px;
+  white-space: nowrap;
+  transition:
+    background var(--ds-duration-fast) var(--ds-ease-standard),
+    color var(--ds-duration-fast) var(--ds-ease-standard);
+}
+
+.ds-segmented__item[aria-pressed="true"],
+.ds-segmented__item.is-active {
+  background: var(--ds-surface-3);
+  color: var(--ds-text);
+  box-shadow: var(--ds-shadow-1);
+}
+
+/* inputs */
+
+.ds-input,
+.ds-select {
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-sm);
+  background: var(--ds-surface);
+  color: var(--ds-text);
+  font: inherit;
+  font-size: var(--ds-text-sm);
+  line-height: var(--ds-leading-snug);
+}
+
+.ds-input::placeholder {
+  color: var(--ds-text-faint);
+}
+
+.ds-input:focus,
+.ds-select:focus {
+  outline: none;
+  border-color: var(--ds-focus);
+  box-shadow: var(--ds-focus-ring);
+}
+
+/* list row */
+
+.ds-row {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-3);
+  width: 100%;
+  min-height: 48px;
+  padding: var(--ds-space-2) var(--ds-space-3);
+  border: 1px solid transparent;
+  border-radius: var(--ds-radius-md);
+  background: transparent;
+  color: var(--ds-text);
+  text-align: left;
+  font: inherit;
+}
+
+.ds-row:hover {
+  background: var(--ds-tint);
+}
+
+.ds-row.is-selected,
+.ds-row[aria-selected="true"] {
+  border-color: var(--ds-active-border);
+  background: var(--ds-accent-soft);
+}
+
+.ds-row__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ds-row__title {
+  overflow: hidden;
+  color: var(--ds-text);
+  font-size: var(--ds-text-md);
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ds-row__meta {
+  overflow: hidden;
+  color: var(--ds-text-muted);
+  font-size: var(--ds-text-2xs);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* group header */
+
+.ds-group-header {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  width: 100%;
+  padding: 7px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--ds-radius-sm);
+  background: var(--ds-bg-elevated);
+  color: var(--ds-text-muted);
+  font: inherit;
+  font-size: var(--ds-text-xs);
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  text-align: left;
+}
+
+.ds-group-header__count {
+  margin-left: auto;
+}
+
+/* dialog */
+
+.ds-dialog {
+  width: min(100%, 440px);
+  padding: var(--ds-space-4) var(--ds-space-5);
+  border: 1px solid var(--ds-border-strong);
+  border-radius: var(--ds-radius-xl);
+  background: var(--ds-bg-elevated);
+  box-shadow: var(--ds-shadow-3);
+  color: var(--ds-text);
+}
+
+.ds-dialog__title {
+  margin: 0 0 var(--ds-space-2);
+  color: var(--ds-heading);
+  font-size: var(--ds-text-lg);
+  font-weight: 650;
+  text-align: center;
+}
+
+.ds-dialog__message {
+  margin: 0 0 var(--ds-space-4);
+  color: var(--ds-text-muted);
+  font-size: var(--ds-text-sm);
+  line-height: var(--ds-leading-snug);
+  text-align: center;
+}
+
+/* sheet / drawer */
+
+.ds-sheet {
+  width: min(88vw, 400px);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--ds-border);
+  border-radius: 0 var(--ds-radius-xl) var(--ds-radius-xl) 0;
+  background: var(--ds-bg-elevated);
+  box-shadow: 16px 0 48px var(--ds-sheet-shadow-color);
+  color: var(--ds-text);
+}
+
+/* popover / menu */
+
+.ds-popover {
+  min-width: 180px;
+  padding: var(--ds-space-1);
+  border: 1px solid var(--ds-border-strong);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-menu);
+  box-shadow: var(--ds-shadow-2);
+  color: var(--ds-text);
+}
+
+.ds-menu {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ds-menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  width: 100%;
+  padding: var(--ds-space-2) var(--ds-space-3);
+  border: 0;
+  border-radius: var(--ds-radius-xs);
+  background: transparent;
+  color: var(--ds-text);
+  font: inherit;
+  font-size: var(--ds-text-sm);
+  text-align: left;
+}
+
+.ds-menu-item:hover,
+.ds-menu-item:focus-visible,
+.ds-menu-item[aria-checked="true"] {
+  background: var(--ds-surface-3);
+}
+
+.ds-menu-item--danger {
+  color: var(--ds-danger);
+}
+
+.ds-menu-sep {
+  height: 1px;
+  margin: var(--ds-space-1) 0;
+  border: 0;
+  background: var(--ds-menu-sep);
+}
+
+/* avatar */
+
+.ds-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--ds-radius-md);
+  background: linear-gradient(145deg, var(--avatar-a, #8a8f98), var(--avatar-b, #4c5158));
+  color: #fff;
+  font-size: var(--ds-text-md);
+  font-weight: 650;
+  line-height: 1;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.ds-avatar--sm {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--ds-radius-sm);
+  font-size: var(--ds-text-xs);
+}
+
+.ds-avatar--lg {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--ds-radius-lg);
+  font-size: var(--ds-text-lg);
+}
+
+/* skeleton */
+
+.ds-skeleton {
+  border-radius: var(--ds-radius-sm);
+  background: linear-gradient(90deg, var(--ds-surface-2) 25%, var(--ds-surface-3) 37%, var(--ds-surface-2) 63%);
+  background-size: 400% 100%;
+  animation: ds-shimmer 1.4s ease infinite;
+}
+
+.ds-skeleton--text {
+  height: 9px;
+  border-radius: var(--ds-radius-pill);
+}
+
+@keyframes ds-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   7. Families — type personality, density, chrome, avatar tones
+   ────────────────────────────────────────────────────────────────────────── */
+
+/* --- claude : editorial, warm, generous rhythm ------------------------- */
+
+[data-theme-family="claude"] {
+  --ds-font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "SF Pro Text",
+    "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC",
+    "Microsoft YaHei", sans-serif;
+  --ds-font-serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua",
+    Georgia, "Songti SC", "Noto Serif SC", serif;
+  --ds-radius-sm: 10px;
+  --ds-radius-md: 14px;
+  --ds-radius-lg: 18px;
+  --ds-radius-xl: 24px;
+  --ds-tracking-body: 0.006em;
+  --ds-shadow-1: 0 1px 2px rgba(43, 32, 23, 0.06);
+  --ds-shadow-2: 0 12px 32px rgba(43, 32, 23, 0.12);
+  --ds-shadow-3: 0 24px 70px rgba(43, 32, 23, 0.16);
+  --ds-desk-shadow: 0 24px 70px rgba(43, 32, 23, 0.16);
+}
+
+[data-theme-family="claude"][data-theme="dark"] {
+  --ds-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --ds-shadow-2: 0 12px 32px rgba(0, 0, 0, 0.42);
+  --ds-shadow-3: 0 24px 70px rgba(0, 0, 0, 0.5);
+  --ds-desk-shadow: 0 32px 90px rgba(0, 0, 0, 0.5);
+}
+
+[data-theme-family="claude"] .session-title,
+[data-theme-family="claude"] .sheet-title,
+[data-theme-family="claude"] .dialog-title,
+[data-theme-family="claude"] .empty-state p,
+[data-theme-family="claude"] .ds-card__title {
+  font-family: var(--ds-font-serif);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+[data-theme-family="claude"] .session-title {
+  font-size: 16px;
+}
+
+[data-theme-family="claude"] .conversation {
+  padding: 22px 18px 10px;
+}
+
+[data-theme-family="claude"] .messages {
+  gap: 15px;
+}
+
+[data-theme-family="claude"] .bubble {
+  padding: 11px 15px;
+  font-size: 15.5px;
+  line-height: 1.72;
+}
+
+[data-theme-family="claude"] .bubble.assistant {
+  border-left-width: 2px;
+  box-shadow: var(--ds-bubble-shadow);
+}
+
+[data-theme-family="claude"] .composer {
+  padding: 12px 16px calc(10px + env(safe-area-inset-bottom));
+}
+
+[data-theme-family="claude"] .topbar {
+  padding: 10px 16px;
+}
+
+[data-theme-family="claude"] .sheet-panel {
+  border-radius: 0 22px 22px 0;
+}
+
+[data-theme-family="claude"] .question-card {
+  padding: 14px 16px 16px;
+}
+
+[data-theme-family="claude"] .session-avatar[data-tone="0"] {
+  --avatar-a: #c97a57;
+  --avatar-b: #8f4a2c;
+}
+[data-theme-family="claude"] .session-avatar[data-tone="1"] {
+  --avatar-a: #8c9a6b;
+  --avatar-b: #55633c;
+}
+[data-theme-family="claude"] .session-avatar[data-tone="2"] {
+  --avatar-a: #d2a15e;
+  --avatar-b: #8a5e28;
+}
+[data-theme-family="claude"] .session-avatar[data-tone="3"] {
+  --avatar-a: #b97a78;
+  --avatar-b: #7e4443;
+}
+[data-theme-family="claude"] .session-avatar[data-tone="4"] {
+  --avatar-a: #9a7b9e;
+  --avatar-b: #5e4462;
+}
+[data-theme-family="claude"] .session-avatar[data-tone="5"] {
+  --avatar-a: #7e8a99;
+  --avatar-b: #4c5663;
+}
+
+/* --- codex : compact, squared, monospace metadata ---------------------- */
+
+[data-theme-family="codex"] {
+  --ds-font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --ds-font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas,
+    "Cascadia Code", monospace;
+  --ds-radius-sm: 4px;
+  --ds-radius-md: 6px;
+  --ds-radius-lg: 8px;
+  --ds-radius-xl: 12px;
+  --ds-tracking-body: 0;
+  --ds-shadow-1: 0 1px 0 rgba(18, 20, 22, 0.08);
+  --ds-shadow-2: 0 8px 24px rgba(18, 20, 22, 0.16);
+  --ds-shadow-3: 0 16px 40px rgba(18, 20, 22, 0.22);
+  --ds-desk-shadow: 0 20px 60px rgba(18, 20, 22, 0.2);
+}
+
+[data-theme-family="codex"][data-theme="dark"] {
+  --ds-shadow-1: 0 1px 0 rgba(0, 0, 0, 0.5);
+  --ds-shadow-2: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --ds-shadow-3: 0 16px 40px rgba(0, 0, 0, 0.6);
+  --ds-desk-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+}
+
+[data-theme-family="codex"] .session-meta,
+[data-theme-family="codex"] .session-time,
+[data-theme-family="codex"] .session-subtitle,
+[data-theme-family="codex"] .context-meter,
+[data-theme-family="codex"] .model-status,
+[data-theme-family="codex"] .question-note,
+[data-theme-family="codex"] .question-item-header,
+[data-theme-family="codex"] .list-more-hint,
+[data-theme-family="codex"] .plan-chip,
+[data-theme-family="codex"] .goal-phase,
+[data-theme-family="codex"] .approval-tool,
+[data-theme-family="codex"] .tab-count,
+[data-theme-family="codex"] .group-count,
+[data-theme-family="codex"] .code-lang,
+[data-theme-family="codex"] .ds-card__meta {
+  font-family: var(--ds-font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+[data-theme-family="codex"] .session-title,
+[data-theme-family="codex"] .sheet-title {
+  letter-spacing: -0.015em;
+}
+
+[data-theme-family="codex"] .conversation {
+  padding: 12px 12px 6px;
+}
+
+[data-theme-family="codex"] .messages {
+  gap: 9px;
+}
+
+[data-theme-family="codex"] .bubble {
+  max-width: 96%;
+  padding: 8px 11px;
+  border-radius: var(--ds-radius-lg);
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+
+[data-theme-family="codex"] .bubble.user {
+  border-bottom-right-radius: 2px;
+}
+
+[data-theme-family="codex"] .bubble.assistant {
+  border-bottom-left-radius: 2px;
+  border-left-width: 2px;
+}
+
+[data-theme-family="codex"] .bubble.command,
+[data-theme-family="codex"] .bubble.system {
+  max-width: 92%;
+}
+
+[data-theme-family="codex"] .bubble p {
+  margin-bottom: 6px;
+}
+
+[data-theme-family="codex"] .composer {
+  padding: 7px 12px calc(7px + env(safe-area-inset-bottom));
+}
+
+[data-theme-family="codex"] #promptInput {
+  min-height: 50px;
+  border-radius: var(--ds-radius-lg);
+  padding: 8px 10px;
+}
+
+[data-theme-family="codex"] .send-button,
+[data-theme-family="codex"] .image-button {
+  border-radius: var(--ds-radius-md);
+}
+
+[data-theme-family="codex"] .icon-button {
+  border-radius: var(--ds-radius-sm);
+}
+
+[data-theme-family="codex"] .topbar {
+  padding: 7px 12px;
+}
+
+[data-theme-family="codex"] .topbar::after,
+[data-theme-family="codex"] .composer::before {
+  left: 0;
+  right: 0;
+  background: var(--ds-border);
+}
+
+[data-theme-family="codex"] .sheet-header {
+  padding: 12px 14px 9px;
+}
+
+[data-theme-family="codex"] .sheet-panel {
+  border-radius: 0 10px 10px 0;
+}
+
+[data-theme-family="codex"] .session-list.is-grouped {
+  padding: 4px 8px 10px;
+}
+
+[data-theme-family="codex"] .session-list.is-grouped .session-open {
+  padding-top: 7px;
+  padding-bottom: 7px;
+}
+
+[data-theme-family="codex"] .question-card {
+  padding: 10px 14px 12px;
+}
+
+[data-theme-family="codex"] .question-option {
+  border-radius: var(--ds-radius-sm);
+}
+
+[data-theme-family="codex"] .session-avatar {
+  border-radius: var(--ds-radius-sm);
+}
+
+[data-theme-family="codex"] .session-avatar[data-tone="0"] {
+  --avatar-a: #1faf8c;
+  --avatar-b: #0b5b49;
+}
+[data-theme-family="codex"] .session-avatar[data-tone="1"] {
+  --avatar-a: #6b7783;
+  --avatar-b: #333c45;
+}
+[data-theme-family="codex"] .session-avatar[data-tone="2"] {
+  --avatar-a: #c99a4a;
+  --avatar-b: #7a5a22;
+}
+[data-theme-family="codex"] .session-avatar[data-tone="3"] {
+  --avatar-a: #7c7fe0;
+  --avatar-b: #3e3f8a;
+}
+[data-theme-family="codex"] .session-avatar[data-tone="4"] {
+  --avatar-a: #c96a63;
+  --avatar-b: #7a3632;
+}
+[data-theme-family="codex"] .session-avatar[data-tone="5"] {
+  --avatar-a: #4f9fbf;
+  --avatar-b: #265c72;
+}
+
+/* --- mac : system app, layered translucent chrome ---------------------- */
+
+[data-theme-family="mac"] {
+  --ds-font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text",
+    "Helvetica Neue", "Segoe UI", "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", sans-serif;
+  --ds-font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas,
+    monospace;
+  --ds-radius-sm: 7px;
+  --ds-radius-md: 10px;
+  --ds-radius-lg: 14px;
+  --ds-radius-xl: 18px;
+  --ds-tracking-body: -0.003em;
+  --ds-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.08);
+  --ds-shadow-2: 0 8px 24px rgba(0, 0, 0, 0.16);
+  --ds-shadow-3: 0 24px 64px rgba(0, 0, 0, 0.24);
+  --ds-desk-shadow: 0 24px 70px rgba(0, 0, 0, 0.16);
+}
+
+[data-theme-family="mac"][data-theme="dark"] {
+  --ds-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --ds-shadow-2: 0 8px 24px rgba(0, 0, 0, 0.44);
+  --ds-shadow-3: 0 24px 64px rgba(0, 0, 0, 0.55);
+  --ds-desk-shadow: 0 32px 90px rgba(0, 0, 0, 0.5);
+}
+
+[data-theme-family="mac"] .topbar {
+  background: var(--ds-topbar);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+}
+
+[data-theme-family="mac"] .composer {
+  background: var(--ds-composer);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+}
+
+[data-theme-family="mac"] .sheet-panel {
+  background: var(--ds-bg-elevated);
+  backdrop-filter: saturate(180%) blur(24px);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+}
+
+[data-theme-family="mac"] .command-menu,
+[data-theme-family="mac"] .dialog-card {
+  backdrop-filter: saturate(180%) blur(24px);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+}
+
+[data-theme-family="mac"] .scroll-bottom {
+  backdrop-filter: saturate(180%) blur(12px);
+  -webkit-backdrop-filter: saturate(180%) blur(12px);
+}
+
+[data-theme-family="mac"] .sheet-header {
+  padding: 14px 16px 10px;
+}
+
+[data-theme-family="mac"] .sheet-title {
+  font-size: 17px;
+  letter-spacing: -0.01em;
+}
+
+[data-theme-family="mac"] .session-title {
+  font-size: 15.5px;
+  letter-spacing: -0.005em;
+}
+
+[data-theme-family="mac"] .conversation {
+  padding: 18px 16px 8px;
+}
+
+[data-theme-family="mac"] .bubble {
+  font-size: 15px;
+  line-height: 1.65;
+  padding: 10px 14px;
+}
+
+[data-theme-family="mac"] .sheet-tab.is-active {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+[data-theme-family="mac"] .session-row.active {
+  box-shadow: inset 3px 0 0 var(--ds-accent);
+}
+
+[data-theme-family="mac"] .session-avatar[data-tone="0"] {
+  --avatar-a: #0a84ff;
+  --avatar-b: #0051a8;
+}
+[data-theme-family="mac"] .session-avatar[data-tone="1"] {
+  --avatar-a: #30b14e;
+  --avatar-b: #1b7a36;
+}
+[data-theme-family="mac"] .session-avatar[data-tone="2"] {
+  --avatar-a: #ff9500;
+  --avatar-b: #a85f00;
+}
+[data-theme-family="mac"] .session-avatar[data-tone="3"] {
+  --avatar-a: #af52de;
+  --avatar-b: #6c2e99;
+}
+[data-theme-family="mac"] .session-avatar[data-tone="4"] {
+  --avatar-a: #ff2d55;
+  --avatar-b: #a3163a;
+}
+[data-theme-family="mac"] .session-avatar[data-tone="5"] {
+  --avatar-a: #5ac8fa;
+  --avatar-b: #1b6e93;
+}
+
+/* Opaque fallback where backdrop-filter is unavailable (Firefox on Linux,
+   older Android WebViews, forced-colors). */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  [data-theme-family="mac"] .topbar {
+    background: var(--ds-bg-elevated);
+  }
+
+  [data-theme-family="mac"] .composer {
+    background: var(--ds-bg-elevated);
+  }
+
+  [data-theme-family="mac"] .sheet-panel,
+  [data-theme-family="mac"] .command-menu,
+  [data-theme-family="mac"] .dialog-card,
+  [data-theme-family="mac"] .scroll-bottom {
+    background: var(--ds-bg-elevated);
+  }
+
+  [data-theme-family="mac"] .sheet-backdrop,
+  [data-theme-family="mac"] .dialog-backdrop {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: var(--ds-overlay);
+  }
+}
+
+/* Users who ask for more contrast get stronger separators and tertiary text
+   at body-text contrast. Same specificity as the palette blocks, later in the
+   file, so it wins without !important. */
+@media (prefers-contrast: more) {
+  :root[data-theme-family][data-theme] {
+    --ds-border: var(--ds-border-strong);
+    --ds-text-faint: var(--ds-text-muted);
+    --ds-waiting-border: var(--ds-border-strong);
+  }
+}
+
+/* In forced-colors mode, keep borders visible and stop relying on tints. */
+@media (forced-colors: active) {
+  [data-theme-family] .bubble,
+  [data-theme-family] .question-card,
+  [data-theme-family] .icon-button,
+  [data-theme-family] .session-row.active {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* Narrow screens: keep the drawer header on one line at 320px, and let
+   long titles truncate instead of pushing the action cluster to a new row. */
+@media (max-width: 400px) {
+  [data-theme-family] .sheet-header {
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding-inline: 12px;
+  }
+
+  [data-theme-family] .sheet-heading {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  [data-theme-family] .sheet-actions {
+    gap: 4px;
+    flex-wrap: nowrap;
+  }
+
+  [data-theme-family] .sheet-title {
+    font-size: 15px;
+  }
+
+  [data-theme-family] .sheet-actions .icon-button,
+  [data-theme-family] .sheet-actions .new-session-button,
+  [data-theme-family] .sheet-actions .notify-toggle {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    border-radius: var(--ds-radius-sm);
+  }
+
+  [data-theme-family] .sheet-actions .new-session-button {
+    padding: 0;
+  }
+
+  [data-theme-family] .notify-toggle #notifyLabel,
+  [data-theme-family] .notify-toggle > span:last-child {
+    display: none;
+  }
+
+  [data-theme-family] .new-session-label {
+    display: none;
+  }
+
+  [data-theme-family] .new-session-plus {
+    display: inline;
+  }
+}
+
+/* Motion: respect the user, keep the app's reduced-motion behavior. */
+@media (prefers-reduced-motion: reduce) {
+  [data-theme-family] .ds-btn,
+  [data-theme-family] .ds-segmented__item,
+  [data-theme-family] .ds-row {
+    transition-duration: 0.001ms;
+  }
+}

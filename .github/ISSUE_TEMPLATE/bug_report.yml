@@ -1,0 +1,68 @@
+name: Bug report
+description: Something went wrong on the Lite page — a card, a control, a layout, a request
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. A few details decide most of these cases, so please
+        fill in as much as you can.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you expected, and what actually happened.
+      placeholder: |
+        Expected: the question card appears on the Lite page.
+        Actual: only the "running · ask_user_question" line, the card showed up on the full page.
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Plugin version
+      description: The version in your profile's package.json (`link:` path or npm version), or the number shown in the market.
+      placeholder: "0.6.0"
+    validations:
+      required: true
+
+  - type: input
+    id: dsh-version
+    attributes:
+      label: DSH version and how you run it
+      description: The harness version, plus `web` / `desktop` / `headless`, and whether the Lite page was served from the same host.
+      placeholder: "0.2.2-rc.5, dsh web, macOS 26 arm64"
+    validations:
+      required: true
+
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser you opened /lite/ with
+      description: Lite is a mobile-first PWA; layout and notification behaviour depend on the browser.
+      placeholder: "iPhone 15, Safari 26 / Pixel 9, Chrome 131 / desktop Chrome"
+    validations:
+      required: true
+
+  - type: textarea
+    id: error
+    attributes:
+      label: The error, verbatim
+      description: The exact `code` and `message` from a failed request (`/api/lite/*`), the browser console line, or the `dsh-lite:` line from the DSH startup log.
+      render: text
+    validations:
+      required: false
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: |
+        Whether the full DSH page was open in another tab at the same time (answer cards
+        and approvals are arbitrated between the two surfaces), and what the session was
+        doing when it happened. **Remove anything you do not want public.**
+    validations:
+      required: false

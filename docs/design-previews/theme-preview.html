@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101114">
+  <meta name="color-scheme" content="dark light">
+  <title>DSH Lite 主题预览</title>
+  <link rel="stylesheet" href="../../public/style.css">
+  <link rel="stylesheet" href="../../public/theme.css">
+  <link rel="stylesheet" href="./theme-preview.css">
+</head>
+<body>
+  <div id="previewChrome" class="preview-chrome">
+    <header class="preview-bar">
+      <div class="preview-heading">
+        <h1 class="preview-title">DSH Lite 主题预览</h1>
+        <p class="preview-subtitle">三套视觉家族 × 明暗，直接加载真实的 style.css 与 theme.css</p>
+      </div>
+      <div class="preview-controls">
+        <div class="preview-field">
+          <span class="preview-label" id="familyLabel">家族</span>
+          <div class="preview-seg" id="familyControl" role="group" aria-labelledby="familyLabel">
+            <button type="button" data-family="claude" aria-pressed="true">Claude</button>
+            <button type="button" data-family="codex" aria-pressed="false">Codex</button>
+            <button type="button" data-family="mac" aria-pressed="false">macOS</button>
+          </div>
+        </div>
+        <div class="preview-field">
+          <span class="preview-label" id="modeLabel">明暗</span>
+          <div class="preview-seg" id="modeControl" role="group" aria-labelledby="modeLabel">
+            <button type="button" data-mode="light" aria-pressed="true">浅色</button>
+            <button type="button" data-mode="dark" aria-pressed="false">深色</button>
+          </div>
+        </div>
+        <div class="preview-field">
+          <label class="preview-label" for="sceneSelect">场景</label>
+          <select id="sceneSelect" class="preview-select">
+            <option value="chat">对话 · 气泡 · 表格代码</option>
+            <option value="sheet">会话抽屉 · 视图菜单</option>
+            <option value="menu">指令菜单</option>
+            <option value="cards">提问卡 · 审批卡</option>
+            <option value="dialog">对话框</option>
+          </select>
+        </div>
+        <button type="button" id="gridToggle" class="preview-button" aria-pressed="false">全部六种</button>
+      </div>
+      <p class="preview-status" id="previewStatus">暖纸 · 浅色 · 对话场景</p>
+    </header>
+
+    <div class="preview-live" id="livePane">
+      <div class="preview-device">
+        <iframe id="liveFrame" title="主题预览画布" src="./theme-preview.html?embed=1&amp;family=claude&amp;mode=light&amp;scene=chat"></iframe>
+      </div>
+      <aside class="preview-notes">
+        <h2 class="preview-notes-title">这页在看什么</h2>
+        <ul class="preview-notes-list">
+          <li>顶栏、目标栏、气泡（含表格与代码块）、审批卡、提问卡、输入区与指令菜单。</li>
+          <li>会话抽屉：分组列表、搜索、视图菜单、底部工具条。</li>
+          <li>对话框与危险操作按钮。</li>
+        </ul>
+        <p class="preview-notes-hint">整页不含内联脚本或内联样式，可直接用 <code>python3 -m http.server</code> 打开。</p>
+      </aside>
+    </div>
+
+    <div class="preview-grid" id="gridPane" hidden></div>
+  </div>
+
+  <div id="stage" class="preview-stage" hidden></div>
+
+  <script type="module" src="./theme-preview.js"></script>
+</body>
+</html>

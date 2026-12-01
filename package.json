@@ -1,0 +1,74 @@
+{
+  "name": "dsh-lite",
+  "version": "0.6.1",
+  "description": "Minimal, low-traffic bilingual mobile Web/PWA surface for DeepSeek Harness: paged sessions, approvals, images, plan/insights, fork/export, workspaces, permission presets, and three theme families.",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/T-splines/dsh-lite.git"
+  },
+  "homepage": "https://github.com/T-splines/dsh-lite#readme",
+  "bugs": {
+    "url": "https://github.com/T-splines/dsh-lite/issues"
+  },
+  "author": "T-splines",
+  "files": [
+    "lib",
+    "public",
+    "docs/*.md",
+    "cordis.patch.yml",
+    "README.md",
+    "README.en.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "check": "node --check lib/index.js && node --check public/app.js && node --check public/i18n.js && node --check public/theme.js && node --check public/sw.js && node --check lib/client.js",
+    "test": "node --test test/*.test.js",
+    "test:e2e": "node e2e/run.mjs",
+    "verify": "npm run check && npm test && npm run test:e2e",
+    "prepublishOnly": "npm run check && npm test"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "mobile",
+    "mobile-ui",
+    "pwa",
+    "low-bandwidth",
+    "bilingual",
+    "i18n",
+    "themes",
+    "session-management",
+    "permission-approval",
+    "ask-user-question"
+  ],
+  "license": "MIT",
+  "sideEffects": false,
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "^4.0.2"
+  },
+  "dsh": {
+    "manifestVersion": 1,
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-context-menu"
+      ]
+    }
+  },
+  "engines": {
+    "node": ">=22",
+    "dsh": ">=0.2.2-0 <0.3.0-0"
+  }
+}

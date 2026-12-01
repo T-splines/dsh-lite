@@ -1,0 +1,15 @@
+# dsh-lite: minimal mobile surface served by the Web host.
+#
+# Mounts two things on the host plane:
+#   1. a static /lite/ PWA shell (no session data in the page), and
+#   2. /api/lite/* compact reads — paged session titles, model catalog, the last
+#      turn of one Session, answerable questions, and small session settings
+#      (rename / pin / archive), without full projections, old turns, tool
+#      calls, or trace.
+#
+# Every /api/lite route goes through ctx.connection.fetch.register, so it
+# inherits DSH's Host/Origin fence and browser/API cookie auth. No second auth
+# scheme. This row has no settings entry: it is a deployment switch.
+- insert:
+    - id: dsh-lite
+      name: 'dsh-lite'

@@ -1,0 +1,51 @@
+#!/bin/sh
+# dsh-lite pre-commit gate: keep the (soon-to-be-public) repository free of
+# secrets and private paths. Scans ONLY the added lines of staged files and
+# reports file:line so the offender is easy to find.
+#
+# Enable per clone:   git config core.hooksPath .githooks
+# If another tool (e.g. an IDE) owns .git/hooks, do NOT use the line above —
+# it shadows the whole directory. Link or copy this file to .git/hooks/pre-commit.
+#
+# It is a backstop, not a guarantee: LAN IPs and private domains still need a
+# manual audit before release (see CONTRIBUTING.md).
+set -u
+
+tmp=$(mktemp "${TMPDIR:-/tmp}/dsh-lite-precommit.XXXXXX") || exit 0
+trap 'rm -f "$tmp"' EXIT
+
+# file:line:content for every added line of a staged text file (binary files
+# produce no "+" lines, so they are skipped implicitly).
+git diff --cached --no-color -U0 --diff-filter=ACMR -- . \
+  | awk '
+    /^\+\+\+ b\// { file = substr($0, 7); next }
+    /^@@/ { match($0, /\+[0-9]+/); line = substr($0, RSTART + 1, RLENGTH - 1) - 1; next }
+    /^\+/ && !/^\+\+\+/ { line++; print file ":" line ":" substr($0, 2) }
+  ' > "$tmp"
+[ -s "$tmp" ] || exit 0
+
+fail=0
+report() {
+  printf 'pre-commit: %s\n' "$1" >&2
+  printf '%s\n' "$2" >&2
+  fail=1
+}
+
+# 1. Private home paths. Placeholder usernames (<name>, you, user, …) are allowed.
+hits=$(grep -n -E '(/Users/|/home/)[A-Za-z0-9._-]+/' "$tmp" | grep -v -E '/(Users|home)/(<[>/>]*>|you|your-name|user|username|name|example)/' || true)
+[ -z "$hits" ] || report \
+  'private path detected — use a relative path, ~, or a <name> placeholder:' "$hits"
+
+# 2. Secret-looking assignments: name = "long value" / name: 'long value'.
+hits=$(grep -n -i -E '(api[_-]?key|secret|token|password|passwd)["'"'"']?[[:space:]]*[:=][[:space:]]*["'"'"'][A-Za-z0-9_./+=-]{16,}["'"'"']' "$tmp" || true)
+[ -z "$hits" ] || report \
+  'secret-looking assignment detected — credentials belong in env vars or a gitignored local file:' "$hits"
+
+# 3. Well-known token shapes.
+hits=$(grep -n -E 'sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|xox[baprs]-[A-Za-z0-9-]{10,}' "$tmp" || true)
+[ -z "$hits" ] || report 'known token shape detected:' "$hits"
+
+if [ "$fail" -ne 0 ]; then
+  printf 'pre-commit: commit rejected. If this is a false positive, review the lines above, then `git commit --no-verify`. The pre-release audit will still check.\n' >&2
+fi
+exit "$fail"

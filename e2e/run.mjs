@@ -1,0 +1,216 @@
+#!/usr/bin/env node
+// dsh-lite end-to-end runner — cross-platform (macOS / Linux / Windows).
+//
+// Starts a **throwaway dsh web** (isolated DSH_HOME, OS-picked port), lets a
+// fake model call `ask_user_question`, and proves the round trip through the
+// real host: Lite shows the card → Lite answers → the answer reaches the model.
+// The production instance (~/.dsh, port 3080, a busy desktop build) is never
+// touched: nothing here reads or writes outside WORK except the dsh binary and
+// pnpm it shells out to.
+//
+// Usage:
+//   node e2e/run.mjs                 # full run
+//   node e2e/run.mjs --prepare-only  # only build the isolated profile
+// Env:
+//   DSH_BIN       dsh entry (default: `dsh` on PATH)
+//   PLUGIN_SPEC   what `dsh plugin add` installs (default: this working tree)
+//   E2E_WORK      scratch dir (default: /tmp/dsh-lite-e2e or %TEMP%\dsh-lite-e2e)
+//   FAKE_PORT     fake model port (default 8798)
+//
+// node must follow dsh: `@deepseek-ai/dsh@0.2.2-rc.5` needs node >= 24.9, and
+// `dsh plugin add` fails during preparation on node 22 for that reason alone.
+import { spawn, spawnSync } from 'node:child_process'
+import { createWriteStream, existsSync, mkdirSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+
+const HERE = dirname(fileURLToPath(import.meta.url))
+const REPO = resolve(HERE, '..')
+const WIN32 = process.platform === 'win32'
+const DSH_BIN = process.env.DSH_BIN ?? 'dsh'
+const PLUGIN_SPEC = process.env.PLUGIN_SPEC ?? REPO
+const WORK = process.env.E2E_WORK ?? join(WIN32 ? process.env.TEMP ?? tmpdir() : '/tmp', 'dsh-lite-e2e')
+const FAKE_PORT = Number(process.env.FAKE_PORT ?? 8798)
+const HOME = join(WORK, 'home')
+const CWD = join(WORK, 'cwd')
+const PROFILE = join(HOME, 'profiles', 'web')
+const ENV = { ...process.env, DSH_HOME: HOME, FAKE_KEY: 'dummy', DEEPSEEK_API_KEY: 'dummy', LC_ALL: 'C' }
+const BANNER = /dsh web: (http:\/\/[^\s/]+)\/\?token=/
+
+let pass = 0
+const failures = []
+const section = (title) => console.log(`\n══ ${title}`)
+const ok = (text) => { pass += 1; console.log(`  ✓ ${text}`) }
+const bad = (text) => { failures.push(text); console.log(`  ✗ ${text}`) }
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms))
+
+/** Run a command to completion, throwing with its captured output on failure. */
+function run(cmd, args, { cwd = WORK, env = ENV, timeout = 180_000 } = {}) {
+  const result = spawnSync(cmd, args, { cwd, env, encoding: 'utf8', shell: WIN32, timeout, maxBuffer: 16 * 1024 * 1024 })
+  if (result.error) throw result.error
+  if (result.status !== 0) {
+    throw new Error(`${cmd} ${args.join(' ')} exited ${result.status}\n${result.stdout ?? ''}${result.stderr ?? ''}`.trim())
+  }
+  return result
+}
+
+/** Kill a child and wait until it has really exited (SIGKILL after 2 s). */
+function stop(child) {
+  if (child === undefined || child.exitCode !== null) return Promise.resolve()
+  return new Promise((resolve) => {
+    child.once('exit', () => resolve())
+    const signal = () => {
+      if (WIN32) spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { encoding: 'utf8' })
+      else { try { child.kill('SIGTERM') } catch { /* already gone */ } }
+    }
+    signal()
+    // Back-to-back scenarios reuse the fake model's port; the next one must not
+    // race a process that is still releasing it (EADDRINUSE, seen 2026-12-02).
+    setTimeout(() => { if (child.exitCode === null) { if (WIN32) signal(); else { try { child.kill('SIGKILL') } catch { /* already gone */ } } } }, 2_000)
+  })
+}
+
+function killTree(child) {
+  void stop(child)
+}
+
+async function waitFor(read, predicate, label, ms, onTimeoutDump) {
+  const deadline = Date.now() + ms
+  let last
+  while (Date.now() < deadline) {
+    last = read()
+    const hit = predicate(last)
+    if (hit !== undefined && hit !== false) return hit
+    await sleep(500)
+  }
+  if (onTimeoutDump) console.error(onTimeoutDump())
+  throw new Error(`timeout waiting for ${label}`)
+}
+
+function prepare() {
+  section(`prepare: isolated DSH_HOME at ${HOME}`)
+  rmSync(WORK, { recursive: true, force: true })
+  mkdirSync(CWD, { recursive: true })
+  // Creates $DSH_HOME/profiles/web if it does not exist yet.
+  run(DSH_BIN, ['--profile', 'web', '--dump-config'])
+  if (!existsSync(PROFILE)) throw new Error(`could not create temporary profile: ${PROFILE}`)
+
+  // Keep the installer's own words: a bare "install failed" is undiagnosable.
+  let install
+  try {
+    install = run(DSH_BIN, ['plugin', '--profile', 'web', 'add', PLUGIN_SPEC], { cwd: PROFILE, timeout: 300_000 })
+    ok(`plugin added: ${PLUGIN_SPEC}`)
+  } catch (error) {
+    console.error(error.message)
+    throw new Error(`plugin install failed: ${PLUGIN_SPEC}`)
+  }
+  void install
+
+  // Fake provider: an OpenAI-compatible endpoint on 127.0.0.1; new sessions route to it.
+  const patch = `# dsh-lite e2e profile (generated by e2e/run.mjs, overwritten every run).
+- id: llm-pi-ai
+  name: '@deepseek-ai/dsh-llm-pi-ai'
+  config:
+    providers:
+      fake:
+        displayName: Fake
+        apiKeyEnv: FAKE_KEY
+        api: openai-completions
+        baseURL: http://127.0.0.1:${FAKE_PORT}/v1
+        models:
+          - id: tiny
+            name: tiny
+            contextWindow: 200000
+            input: [text]
+- id: agent-default-model
+  config:
+    provider: fake
+    model: tiny
+`
+  mkdirSync(dirname(join(PROFILE, 'cordis.patch.yml')), { recursive: true })
+  createWriteStream(join(PROFILE, 'cordis.patch.yml')).end(patch)
+  ok('profile patch written (fake model = fake/tiny)')
+}
+
+function startFake(scenario) {
+  const child = spawn(process.execPath, [join(HERE, 'fake-llm-server.mjs')], {
+    env: { ...ENV, PORT: String(FAKE_PORT), LOG_REQUESTS: '1', SCENARIO: scenario },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
+  let log = ''
+  child.stdout.on('data', (d) => { log += d })
+  child.stderr.on('data', (d) => { log += d })
+  return { child, read: () => log }
+}
+
+// Each scenario gets its own fake model (same port, restarted) and a new session;
+// the throwaway dsh web stays up for all of them.
+const SCENARIOS = (process.env.E2E_SCENARIOS ?? 'single,multi,skip').split(',').map((name) => name.trim()).filter(Boolean)
+
+function startWeb(logPath) {
+  const child = spawn(DSH_BIN, ['--profile', 'web', '--no-open', '--port', '0'], {
+    cwd: WORK, env: ENV, shell: WIN32, stdio: ['ignore', 'pipe', 'pipe'],
+  })
+  const stream = createWriteStream(logPath)
+  let buffer = ''
+  const tee = (d) => { stream.write(d); buffer += d }
+  child.stdout.on('data', tee)
+  child.stderr.on('data', tee)
+  child.on('exit', () => stream.end())
+  return { child, read: () => buffer }
+}
+
+async function main() {
+  if (process.argv.includes('--prepare-only')) {
+    prepare()
+    return
+  }
+  prepare()
+
+  section('start: dsh --profile web --no-open --port 0')
+  const webLog = join(WORK, 'web.log')
+  const web = startWeb(webLog)
+  try {
+    const banner = await waitFor(web.read, (log) => BANNER.exec(log)?.[1], 'dsh web banner', 90_000,
+      () => `--- dsh web log ---\n${web.read().split('\n').slice(-40).join('\n')}`)
+    ok(`dsh web up at ${banner} (log: ${webLog})`)
+
+    for (const scenario of SCENARIOS) {
+      section(`scenario ${scenario}: ask_user_question → Lite card → answer → model`)
+      const fake = startFake(scenario)
+      try {
+        await waitFor(fake.read, (log) => log.includes('listening') ? true : log.includes('cannot listen') ? Promise.reject(new Error(`fake LLM port ${FAKE_PORT} is busy (stale process?)`)) : undefined, `fake LLM (${scenario})`, 10_000, fake.read)
+        const drive = spawnSync(process.execPath, [join(HERE, 'drive.mjs'), '--log', webLog, '--cwd', CWD,
+          '--timeout-ms', process.env.DRIVE_TIMEOUT_MS ?? '60000', '--scenario', scenario], { encoding: 'utf8' })
+        process.stdout.write(drive.stdout ?? '')
+        if (drive.status === 0) ok(`${scenario}: answered from Lite and seen by the model`)
+        else {
+          bad(`${scenario}: round trip failed (exit ${drive.status})`)
+          console.error(drive.stderr ?? '')
+          console.error(`--- fake LLM ---\n${fake.read().split('\n').slice(-20).join('\n')}`)
+          console.error(`--- dsh web (errors) ---\n${web.read().split('\n').filter((l) => /error|warn|dsh-lite/i.test(l)).slice(-20).join('\n')}`)
+        }
+      } finally {
+        await stop(fake.child)
+      }
+    }
+  } finally {
+    await stop(web.child)
+  }
+
+  section('summary')
+  console.log(`  pass=${pass} fail=${failures.length}`)
+  if (failures.length > 0) {
+    console.log(`  failed: ${failures.join('; ')}`)
+    process.exit(1)
+  }
+}
+
+// Shared with e2e/screenshots.mjs (same throwaway host, fake model and helpers).
+export { prepare, startFake, startWeb, stop, waitFor, run, ok, bad, section, sleep, ENV, WORK, HOME, CWD, PROFILE, FAKE_PORT, BANNER }
+
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) main().catch((error) => {
+  bad(error instanceof Error ? error.message : String(error))
+  process.exit(1)
+})

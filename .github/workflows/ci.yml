@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      # 零运行时依赖，不需要 npm install。
+      - run: npm run check
+      - run: npm test
+
+  # Windows 单独跑一遍：断言写死 POSIX 路径 / 行尾这类问题只在 Windows 上挂，
+  # 而用户就在 Windows 上用 DSH。只跑一个 node 版本，node 版本已由上面覆盖。
+  test-windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm run check
+      - run: npm test
+
+  # 端到端：真的起一个临时 dsh web（隔离 DSH_HOME、随机端口），让假模型调用
+  # ask_user_question，验证 Lite 出卡 → 作答 → 模型收到答案。不需要任何 API key。
+  # node 必须跟 dsh 走：@deepseek-ai/dsh@0.2.2-rc.5 声明 engines.node >=24.9，
+  # node 22 上 `dsh plugin add` 在准备阶段就失败（与被测代码无关）。
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      # `dsh plugin add` 把参数原样转给 pnpm；runner 默认没有。
+      - run: npm install --global pnpm@11
+      - run: npm install --global @deepseek-ai/dsh@0.2.2-rc.5
+      - name: Run end-to-end against a throwaway dsh web
+        run: node e2e/run.mjs

@@ -5,7 +5,9 @@ import test from 'node:test'
 // Release hygiene: CHANGELOG and package.json must agree, and the changelog
 // must stay in Keep a Changelog shape (Unreleased on top, newest release first).
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
-const changelog = readFileSync(new URL('../CHANGELOG.md', import.meta.url), 'utf8')
+// Normalise line endings: a Windows checkout with autocrlf hands us CRLF, and
+// the heading regex anchors at the end of line (seen in CI on 2026-12-02).
+const changelog = readFileSync(new URL('../CHANGELOG.md', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
 
 const HEADING = /^## (\S+) — (\d{4}-\d{2}-\d{2})$/
 

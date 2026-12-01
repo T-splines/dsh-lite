@@ -1,0 +1,4 @@
+# Text is LF everywhere; a CRLF checkout broke the CHANGELOG heading regex on the Windows CI job.
+* text=auto eol=lf
+*.png binary
+*.jpg binary

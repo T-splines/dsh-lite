@@ -137,6 +137,6 @@
 
 | # | 项 | 状态 |
 |:--|:--|:--|
-| D1 | 仓库转公开：命名查重、description / topics、branch protection、GitHub Release（v0.5.0 / v0.5.1 / v0.6.0） | ⏳ 需批准 |
-| D2 | npm 发布（如决定）：包名**定为 `dsh-lite`（不带 scope，2026-12-02 决定）**；tarball 200、全新隔离 `DSH_HOME` 安装 + `--dump-config`；npm 侧一次性配置 trusted publisher（见 publish.yml 头部）。**另三个已发布插件维持 `@magic6/*` 不改名**（2026-12-02 决定）：npm 不支持重命名，改掉等于让已安装用户 remove + add，不给用户添加迁移负担 | ⏳ 需批准 |
-| D3 | 市场目录 PR：`awesome-dsh-plugin` 的 `data/plugins/T-splines__dsh-lite.yml`（仓库需满 1 天） | ⏳ 需批准 |
+| D1 | 仓库转公开（2026-12-02 完成）：公开仓库 `T-splines/dsh-lite` 从 `release/v0.6.1` 生成无父种子提交（`96c9dd7`，tag `v0.6.1`），私有完整历史归档在 `T-splines/dsh-lite-dev`；description / topics 已设；`main` 保护 = 必需检查 `test (22)` / `test (24)` / `test-windows` / `e2e` + 线性历史；GitHub Release `v0.6.1` 已建（旧 tag 只存在于私有历史） | ✅ |
+| D2 | npm 发布：包名 `dsh-lite`（不带 scope，2026-12-02 决定）。**无 scope 新包无法预配置 trusted publisher**（npm 限制），现有 npm token 只覆盖 `@magic6` scope，所以首发必须由登录的人执行一次 `npm publish`（浏览器 web 认证 + security key，不需要 `--otp`）；首发后在 npmjs 的包设置里绑定 GitHub Actions（repo `T-splines/dsh-lite`，workflow `publish.yml`），之后 `v*` tag 由 OIDC 自动发布。验收：tarball 200 + 全新隔离 `DSH_HOME` 安装 + `--dump-config` | ⏳ 等用户执行首发 |
+| D3 | 市场目录 PR：`awesome-dsh-plugin` 的 `data/plugins/T-splines__dsh-lite.yml`，等 npm 包存在后再提（官方 index 只收已发布到 npm 的条目）；不手写 `npm:`，由 registry 采集 | ⏳ 等 D2 |

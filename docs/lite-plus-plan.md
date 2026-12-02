@@ -138,5 +138,5 @@
 | # | 项 | 状态 |
 |:--|:--|:--|
 | D1 | 仓库转公开（2026-12-02 完成）：公开仓库 `T-splines/dsh-lite` 从 `release/v0.6.1` 生成无父种子提交（`96c9dd7`，tag `v0.6.1`），私有完整历史归档在 `T-splines/dsh-lite-dev`；description / topics 已设；`main` 保护 = 必需检查 `test (22)` / `test (24)` / `test-windows` / `e2e` + 线性历史；GitHub Release `v0.6.1` 已建（旧 tag 只存在于私有历史） | ✅ |
-| D2 | npm 发布：包名 `dsh-lite`（不带 scope，2026-12-02 决定）。**无 scope 新包无法预配置 trusted publisher**（npm 限制），现有 npm token 只覆盖 `@magic6` scope，所以首发必须由登录的人执行一次 `npm publish`（浏览器 web 认证 + security key，不需要 `--otp`）；首发后在 npmjs 的包设置里绑定 GitHub Actions（repo `T-splines/dsh-lite`，workflow `publish.yml`），之后 `v*` tag 由 OIDC 自动发布。验收：tarball 200 + 全新隔离 `DSH_HOME` 安装 + `--dump-config` | ⏳ 等用户执行首发 |
-| D3 | 市场目录 PR：`awesome-dsh-plugin` 的 `data/plugins/T-splines__dsh-lite.yml`，等 npm 包存在后再提（官方 index 只收已发布到 npm 的条目）；不手写 `npm:`，由 registry 采集 | ⏳ 等 D2 |
+| D2 | npm 发布：包名 `dsh-lite`（不带 scope）。**改为可选**：npm 不给不存在的包预配 trusted publisher、现有 token 只覆盖 `@magic6`，而市场规则里 npm 只是「推荐不强制」——没有 npm 时商店给 GitHub 源码安装，Release 附带的预构建包（`dsh-lite-<ver>.tgz` + 固定名 `dsh-lite.tgz`）供 `tarball:` 字段一键安装。首发需用户在有 security key 的设备上做一次浏览器登录（web 2FA），之后配置 trusted publisher 走 OIDC | ⏳ 可选，等用户方便时 |
+| D3 | 市场目录 PR：条目 `data/plugins/T-splines__dsh-lite.yml` 已在 fork 分支 `add-dsh-lite`（category `ui`，双语描述，`tarball:` 指向 `releases/latest/download/dsh-lite.tgz`）；**等仓库满 1 天（2026-12-03 03:20 后）再开 PR**（目录硬门槛）。`screenshots.json` 已随仓库声明 6 张展示图 | ⏳ 等仓库满 1 天 |

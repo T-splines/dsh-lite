@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-Nothing yet.
+### Added
+
+- Install paths that need no npm: `dsh plugin --profile web add github:T-splines/dsh-lite` (any pnpm GitHub spec) and the prebuilt tarball attached to each GitHub Release (`dsh-lite-<version>.tgz`, plus the stable name `dsh-lite.tgz` for `releases/latest/download/`). Both verified in a throwaway profile. The publish workflow now attaches the tarballs; `screenshots.json` declares the six screenshots storefronts show.
 
 ## 0.6.1 — 2026-12-02
 

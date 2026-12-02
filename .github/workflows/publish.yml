@@ -208,11 +208,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          VERSION_NO_V="${GITHUB_REF_NAME#v}"
+          PKG_NAME=$(node -p "require('./package.json').name")
+          # 预构建包随 Release 一起发：插件市场在没有 npm 包时用它给一键安装（contributing.md 的 tarball: 字段）。
+          # 固定文件名 <name>.tgz 让 releases/latest/download/<name>.tgz 永远指向最新版；带版本号的那个留给钉版本。
+          npm pack --silent
+          cp "${PKG_NAME}-${VERSION_NO_V}.tgz" "${PKG_NAME}.tgz"
           if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
-            echo "Release ${GITHUB_REF_NAME} already exists; skipping."
+            echo "Release ${GITHUB_REF_NAME} already exists; attaching the tarball."
+            gh release upload "${GITHUB_REF_NAME}" "${PKG_NAME}-${VERSION_NO_V}.tgz" "${PKG_NAME}.tgz" --clobber
             exit 0
           fi
-          VERSION_NO_V="${GITHUB_REF_NAME#v}"
           NOTES=/tmp/release-notes.md
           # 正文取 CHANGELOG 里 "## X.Y.Z — 日期" 这一节（顶部 Unreleased 不算）。
           if [ -f CHANGELOG.md ]; then
@@ -229,5 +235,5 @@ jobs:
               echo "> ⚠️ 升级后必须重启 DSH：/api/lite/* 路由在启动时注册，热加载覆盖不到后端。"
             } > "${NOTES}"
           fi
-          gh release create "${GITHUB_REF_NAME}" --title "${GITHUB_REF_NAME}" --notes-file "${NOTES}"
+          gh release create "${GITHUB_REF_NAME}" "${PKG_NAME}-${VERSION_NO_V}.tgz" "${PKG_NAME}.tgz" --title "${GITHUB_REF_NAME}" --notes-file "${NOTES}"
           echo "### ✅ GitHub Release ${GITHUB_REF_NAME} created" >> "${GITHUB_STEP_SUMMARY}"

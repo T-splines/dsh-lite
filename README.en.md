@@ -132,7 +132,22 @@ Context usage comes from DSH's existing `contextPressure` projection. Goals, mod
 
 Requirements: DSH 0.2.2-rc.1 or compatible (`engines.dsh` declares `>=0.2.2-0 <0.3.0-0`), Node.js >= 22, Cordis 4 (peer dependency).
 
+### From GitHub (no npm needed)
+
+```bash
+dsh plugin --profile web add github:T-splines/dsh-lite          # follows main
+dsh plugin --profile web add "github:T-splines/dsh-lite#v0.6.1"  # pinned to a tag
+```
+
+`dsh plugin add` forwards to pnpm verbatim, so any GitHub spec pnpm understands works; the plugin has zero dependencies and no build step, so a source install never triggers the `allowBuilds` approval. The prebuilt tarball attached to each GitHub Release works too:
+
+```bash
+dsh plugin --profile web add https://github.com/T-splines/dsh-lite/releases/download/v0.6.1/dsh-lite-0.6.1.tgz
+```
+
 ### From npm
+
+The package name is `dsh-lite` (unscoped). The first npm release is still pending; once published:
 
 ```bash
 dsh plugin --profile web add dsh-lite

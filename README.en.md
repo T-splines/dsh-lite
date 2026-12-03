@@ -176,7 +176,7 @@ Uninstall: `dsh plugin --profile web remove dsh-lite`.
 | Full page → Lite | "Open in Lite" in the session header's "More actions" menu; or open `/lite/` directly | Yes: `/lite/?session=<id>` opens the same session in Lite |
 | Lite → Full page | the "full page" button in the session drawer footer | Yes: Lite writes the full page's session selection (`dsh.sessions.current`) first, so the full page reopens the same session |
 
-A desktop app has no address bar, which is why the first row is how desktop users reach Lite — the menu item is there as soon as the plugin is installed in that host.
+A desktop app has no address bar, which is why the first row is how desktop users reach Lite — the menu item is there as soon as the plugin is installed in that host. The desktop shell does not let pages open new windows, so Lite replaces the window's current page; on wide screens Lite's header has a "full page" button to go back in one click, and the session list opens by default.
 
 ## API
 

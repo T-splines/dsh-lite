@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Changed
+
+- Wide layouts (≥720px) open the session list by default, and the desktop console (≥900px) is now a two-column grid like the foldable range: the list is a persistent sidebar with no backdrop (clicking the chat never closes it) and the console card centres in the remaining width. A user who closes the sidebar keeps it closed for the visit; a viewport that grows wide re-opens it unless they did. Selecting a session no longer closes the sidebar on wide screens.
+- The desktop console header gains a "完整页面 / full page" button, so a desktop shell (where the full page's "Open in Lite" replaces the window, because the Electron host denies `window.open`) always has a one-click way back.
+
 ### Added
 
 - Install paths that need no npm: `dsh plugin --profile web add github:T-splines/dsh-lite` (any pnpm GitHub spec) and the prebuilt tarball attached to each GitHub Release (`dsh-lite-<version>.tgz`, plus the stable name `dsh-lite.tgz` for `releases/latest/download/`). Both verified in a throwaway profile. The publish workflow now attaches the tarballs; `screenshots.json` declares the six screenshots storefronts show.

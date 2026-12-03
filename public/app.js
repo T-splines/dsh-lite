@@ -7,7 +7,7 @@ import {
   languageToggleText,
   setLanguage,
   t,
-} from './i18n.js?v=29'
+} from './i18n.js?v=30'
 import {
   COLOR_MODES,
   THEME_CHANGE_EVENT,
@@ -17,8 +17,8 @@ import {
   setColorMode,
   setThemeFamily,
   toggleColorMode,
-} from './theme.js?v=29'
-import { buildAnswerBatch, hasOptions, isAnswered } from './question-answers.js?v=29'
+} from './theme.js?v=30'
+import { buildAnswerBatch, hasOptions, isAnswered } from './question-answers.js?v=30'
 
 const API = {
   bootstrap: '/api/lite/bootstrap',
@@ -181,6 +181,7 @@ const el = {
   themeModeOptions: document.getElementById('themeModeOptions'),
   langToggle: document.getElementById('langToggle'),
   fullPageButton: document.getElementById('fullPageButton'),
+  fullPageHeaderButton: document.getElementById('fullPageHeaderButton'),
   notifyToggle: document.getElementById('notifyToggle'),
   notifyLabel: document.getElementById('notifyLabel'),
   sessionSearchBar: document.getElementById('sessionSearchBar'),
@@ -890,7 +891,7 @@ function openSession(id) {
   state.goalEditing = false
   state.answeredCalls.clear()
   clearPendingImages()
-  closeSheet()
+  if (!sheetSidebarQuery().matches) closeSheet()
   restoreDraft()
   renderHeader(findSession(id))
   renderEmpty(t('加载中…'))
@@ -3586,6 +3587,15 @@ async function saveGoalEdit() {
   await goalCommand(goal ? `/goal edit ${objective}` : `/goal ${objective}`)
 }
 
+// From tablet width up the session list is a persistent sidebar, so it starts
+// open; below that it is an overlay and stays closed until asked for. A user who
+// closes it on a wide screen keeps it closed for the visit; a viewport that grows
+// wide again re-opens it unless they did.
+const SHEET_SIDEBAR_MIN_WIDTH = 720
+const sheetSidebarQuery = () => window.matchMedia('(min-width: ' + SHEET_SIDEBAR_MIN_WIDTH + 'px)')
+let sheetClosedByUser = false
+let sheetOpenedByDefault = false
+
 function openSheet() {
   el.sheet.hidden = false
   document.body.classList.add('sheet-open')
@@ -3593,11 +3603,24 @@ function openSheet() {
   if (archivedVisible()) void loadArchivedSessions()
 }
 
-function closeSheet() {
+function closeSheet(byUser = false) {
   closeViewMenu()
   closeAppearancePanel()
   el.sheet.hidden = true
   document.body.classList.remove('sheet-open')
+  if (byUser) sheetClosedByUser = true
+  sheetOpenedByDefault = false
+}
+
+function syncSheetForViewport() {
+  if (sheetSidebarQuery().matches) {
+    if (el.sheet.hidden && !sheetClosedByUser) {
+      openSheet()
+      sheetOpenedByDefault = true
+    }
+  } else if (!el.sheet.hidden && sheetOpenedByDefault) {
+    closeSheet()
+  }
 }
 
 function resizePrompt() {
@@ -3657,6 +3680,7 @@ function wireEvents() {
   })
   el.langToggle.addEventListener('click', toggleLanguage)
   el.fullPageButton.addEventListener('click', openFullPage)
+  el.fullPageHeaderButton.addEventListener('click', openFullPage)
   el.notifyToggle.addEventListener('click', () => void toggleNotifications())
   el.contextMeter.addEventListener('click', () => void showInsights())
   el.planChip.addEventListener('click', () => void exitPlanMode())
@@ -3724,7 +3748,7 @@ function wireEvents() {
   el.goalSave.addEventListener('click', () => void saveGoalEdit())
   el.goalCancel.addEventListener('click', cancelGoalEdit)
   el.sheet.addEventListener('click', (event) => {
-    if (event.target.closest('[data-close-sheet]')) closeSheet()
+    if (event.target.closest('[data-close-sheet]')) closeSheet(true)
   })
   el.dialog.addEventListener('click', (event) => {
     if (event.target.closest('[data-dialog-cancel]')) closeDialog(null)
@@ -3854,7 +3878,8 @@ async function boot() {
   await loadBootstrap()
   if (archivedVisible()) void loadArchivedSessions(true)
   if (state.session === null && state.sessionId !== null && state.loadingSession === 0) void loadSession()
-  if (window.matchMedia('(min-width: 720px) and (max-width: 899px)').matches) openSheet()
+  syncSheetForViewport()
+  sheetSidebarQuery().addEventListener?.('change', syncSheetForViewport)
   resizePrompt()
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.addEventListener('message', (event) => {

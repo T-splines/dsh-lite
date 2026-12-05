@@ -83,6 +83,10 @@ jobs:
               echo "::error::package.json version ${VERSION} does not match tag ${GITHUB_REF_NAME}"
               exit 1
             fi
+          else
+            # 手动触发：没有 tag 可对齐，版本一律取 package.json；
+            # 后续 Release 步骤只在 tag 推送时运行，这里不会建出以分支名命名的 Release。
+            echo "::notice::workflow_dispatch on ${GITHUB_REF_NAME}; version from package.json (${VERSION})."
           fi
           # CHANGELOG 顶部是空的 "## Unreleased"，其下第一条 "## X.Y.Z — YYYY-MM-DD" 才是最新发布。
           TOP="$(grep -m1 -E '^## [0-9]+\.[0-9]+\.[0-9]+ — ' CHANGELOG.md | sed -E 's/^## ([0-9]+\.[0-9]+\.[0-9]+) — .*/\1/')"
@@ -134,15 +138,6 @@ jobs:
           echo "oidc claims: ${CLAIMS}"
           echo "::warning::OIDC claims => ${CLAIMS}"
           echo "::warning::npm 侧必须与此一致：Organization or user=T-splines, Repository=dsh-lite, Workflow filename=publish.yml, Environment=（留空）"
-
-          # 同组织的三个兄弟包作对照：它们 200/201 而本包 404 => trusted publisher 没配到本包上。
-          for OTHER in "@magic6/dsh-llm-resilience" "@magic6/dsh-web-fallback-chain" "@magic6/dsh-compaction-policy-engine" "left-pad"; do
-            ESC="${OTHER/@/%40}"; ESC="${ESC/\//%2f}"
-            CODE="$(curl -sS -o /tmp/x.json -w '%{http_code}' -X POST \
-              "https://registry.npmjs.org/-/npm/v1/oidc/token/exchange/package/${ESC}" \
-              -H "Authorization: Bearer ${ID_TOKEN}" || true)"
-            echo "exchange probe ${OTHER} -> HTTP ${CODE} $(head -c 160 /tmp/x.json 2>/dev/null)"
-          done
 
           BODY_FILE="$(mktemp)"
           STATUS="$(curl -sS -o "${BODY_FILE}" -w '%{http_code}' -X POST \
@@ -202,21 +197,27 @@ jobs:
       # 发完 npm 必须再发一个 Release：dshmarket 从 Release tag 读版本，没有 Release
       # 时退化成从 commits 猜，页面会停在旧版。用 `gh release create`：自带重试，runner 预装。
       - name: Publish GitHub Release
-        if: steps.exists.outputs.already != 'true'
+        # 不跟 npm 的 already 走：先手工 npm publish、再推 tag 时 npm 步骤会被跳过，
+        # 但 Release 仍然必须建（dshmarket 从 Release tag 读版本，缺了会退化成旧版本）。
+        # 门禁改为「只在 tag 推送时跑」，Release 是否已存在由下面的 gh release view 判断。
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          VERSION_NO_V="${GITHUB_REF_NAME#v}"
+          # 版本号只信 package.json（前面已校验 tag == package.json == CHANGELOG 最新段）；
+          # 不要从 GITHUB_REF_NAME 推，否则手动触发时会拿分支名当版本号。
+          VERSION_NO_V="$(node -p "require('./package.json').version")"
+          TAG="v${VERSION_NO_V}"
           PKG_NAME=$(node -p "require('./package.json').name")
           # 预构建包随 Release 一起发：插件市场在没有 npm 包时用它给一键安装（contributing.md 的 tarball: 字段）。
           # 固定文件名 <name>.tgz 让 releases/latest/download/<name>.tgz 永远指向最新版；带版本号的那个留给钉版本。
           npm pack --silent
           cp "${PKG_NAME}-${VERSION_NO_V}.tgz" "${PKG_NAME}.tgz"
-          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
-            echo "Release ${GITHUB_REF_NAME} already exists; attaching the tarball."
-            gh release upload "${GITHUB_REF_NAME}" "${PKG_NAME}-${VERSION_NO_V}.tgz" "${PKG_NAME}.tgz" --clobber
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            echo "Release ${TAG} already exists; attaching the tarball."
+            gh release upload "${TAG}" "${PKG_NAME}-${VERSION_NO_V}.tgz" "${PKG_NAME}.tgz" --clobber
             exit 0
           fi
           NOTES=/tmp/release-notes.md
@@ -235,5 +236,5 @@ jobs:
               echo "> ⚠️ 升级后必须重启 DSH：/api/lite/* 路由在启动时注册，热加载覆盖不到后端。"
             } > "${NOTES}"
           fi
-          gh release create "${GITHUB_REF_NAME}" "${PKG_NAME}-${VERSION_NO_V}.tgz" "${PKG_NAME}.tgz" --title "${GITHUB_REF_NAME}" --notes-file "${NOTES}"
-          echo "### ✅ GitHub Release ${GITHUB_REF_NAME} created" >> "${GITHUB_STEP_SUMMARY}"
+          gh release create "${TAG}" "${PKG_NAME}-${VERSION_NO_V}.tgz" "${PKG_NAME}.tgz" --title "${TAG}" --notes-file "${NOTES}"
+          echo "### ✅ GitHub Release ${TAG} created" >> "${GITHUB_STEP_SUMMARY}"

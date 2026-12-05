@@ -157,22 +157,27 @@ DSH Lite 的取舍很直接：
 
 ```bash
 dsh plugin --profile web add github:T-splines/dsh-lite          # 跟随 main
-dsh plugin --profile web add "github:T-splines/dsh-lite#v0.6.1"  # 钉住某个 tag
+dsh plugin --profile web add "github:T-splines/dsh-lite#v0.6.2"  # 钉住某个 tag
 ```
 
 `dsh plugin add` 原样转发给 pnpm，所以 pnpm 认的 GitHub 形式都行；本插件零依赖、没有构建步骤，从源码装不会触发 `allowBuilds` 授权。也可以装 GitHub Release 里的预构建包：
 
 ```bash
-dsh plugin --profile web add https://github.com/T-splines/dsh-lite/releases/download/v0.6.1/dsh-lite-0.6.1.tgz
+dsh plugin --profile web add https://github.com/T-splines/dsh-lite/releases/download/v0.6.2/dsh-lite-0.6.2.tgz
 ```
 
 ### 从 npm 安装
 
-包名 `dsh-lite`（不带 scope）。npm 上的首发仍在进行中；发布后：
+包名 `dsh-lite`（不带 scope），已发布到 npmjs，带 Sigstore provenance：
 
 ```bash
-dsh plugin --profile web add dsh-lite
+dsh plugin --profile web add dsh-lite            # 跟随 latest
+dsh plugin --profile web add dsh-lite@0.6.2      # 钉住某个版本
 ```
+
+> npm 页面在 `npm publish` 后可能滞后数分钟（registry 异步处理，`PUT` 返回 202 即受理）。
+
+三种装法等价，按需选：npm（最省事）、GitHub tag（能钉住任意历史提交）、Release 预构建包（无需 pnpm 解析 GitHub）。
 
 ### 从源码安装
 

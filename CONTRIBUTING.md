@@ -44,8 +44,13 @@ e2e 不碰正在运行的实例（独立 `DSH_HOME`、随机端口、假模型�
 1. 开发期间把变更记到 `CHANGELOG.md` 顶部 `## Unreleased` 下，按 `Added / Changed / Fixed / Removed` 分组。
 2. 发布提交 `chore(release): vX.Y.Z`：**只改两个文件**——`package.json` 的 `version`，以及 `CHANGELOG.md`（把 `Unreleased` 改成 `## X.Y.Z — YYYY-MM-DD`，再在顶部新开一个空的 `## Unreleased`）。
 3. `npm run check && npm test` 必须绿。`test/release.test.js` 会核对 CHANGELOG 最新版本 == `package.json`、版本按 semver 降序、顶部有 Unreleased。
-4. `git tag -a vX.Y.Z` 打在发布提交上；推送 `main` 与 tag；创建 GitHub Release，正文取 CHANGELOG 对应小节。
-5. **已发布 / 已推送的 tag 永不移动**；坏版本发新 patch。
+4. `git tag -a vX.Y.Z` 打在发布提交上，推送 `main` 与 tag。**之后的动作全部由 CI 完成**，不要手工建 Release 或手工 `npm publish`：
+   - `publish.yml` 在 tag 推送后跑测试与版本门，经 OIDC trusted publishing 发 npm（无任何长期 token），再建 GitHub Release（正文取 CHANGELOG 对应小节，附 `dsh-lite-<ver>.tgz` 与固定名 `dsh-lite.tgz`）。
+   - 若这一版已由人工发过 npm，发布步骤会跳过，**Release 仍然会建**——市场从 Release tag 读版本。
+5. 验收按顺序做完，缺一不可：workflow 绿 → `npm view dsh-lite@X.Y.Z version --prefer-online` 拿到版本 → registry tarball HTTP 200 → 在隔离 `DSH_HOME` 真装一次 → `releases/latest/download/dsh-lite.tgz` 返回 200。
+   - `npm publish` 成功时 registry 回的是 `PUT 202`，页面与 `npm view` 可能滞后几分钟；**不要因一时查不到就重复发布**。
+   - `npm install` 报 `ETARGET` 而 registry 明明有该版本时，先加 `--prefer-online` 或 `--loglevel=http` 排除本地 packument 缓存，再怀疑发布。
+6. **已发布 / 已推送的 tag 永不移动**；坏版本发新 patch。
 
 ## 隐私：仓库按公开标准维护
 

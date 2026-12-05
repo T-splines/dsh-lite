@@ -44,8 +44,13 @@ Every release aligns atomically: `package.json` version = git tag = GitHub Relea
 1. During development, record changes under `## Unreleased` at the top of `CHANGELOG.md`, grouped as `Added / Changed / Fixed / Removed`.
 2. Release commit `chore(release): vX.Y.Z`: **touch exactly two files** — `version` in `package.json`, and `CHANGELOG.md` (rename `Unreleased` to `## X.Y.Z — YYYY-MM-DD` and open a fresh, empty `## Unreleased` above it).
 3. `npm run check && npm test` must be green. `test/release.test.js` asserts the newest CHANGELOG release equals `package.json`, releases descend by semver, and an Unreleased block exists.
-4. `git tag -a vX.Y.Z` on the release commit; push `main` and the tag; create the GitHub Release with the CHANGELOG section as its body.
-5. **Published / pushed tags never move.** Ship a bad version? Release a new patch.
+4. `git tag -a vX.Y.Z` on the release commit; push `main` and the tag. **CI does everything after that** — do not create the Release or run `npm publish` by hand:
+   - `publish.yml` runs the tests and version gate on the tag, publishes to npm through OIDC trusted publishing (no long-lived token), then creates the GitHub Release from the CHANGELOG section with `dsh-lite-<ver>.tgz` and the stable `dsh-lite.tgz`.
+   - If the version was already published to npm by hand, the publish step is skipped but **the Release is still created** — the plugin storefront reads versions from Release tags.
+5. Verify in this order, all of it: workflow green → `npm view dsh-lite@X.Y.Z version --prefer-online` returns the version → registry tarball HTTP 200 → install once into an isolated `DSH_HOME` → `releases/latest/download/dsh-lite.tgz` returns 200.
+   - A successful `npm publish` answers `PUT 202`; the page and `npm view` can lag a few minutes. **Do not republish just because you cannot see it yet.**
+   - If `npm install` says `ETARGET` while the registry clearly has the version, retry with `--prefer-online` or `--loglevel=http` to rule out the local packument cache before blaming the publish.
+6. **Published / pushed tags never move.** Ship a bad version? Release a new patch.
 
 ## Privacy: the repo is maintained to a public standard
 

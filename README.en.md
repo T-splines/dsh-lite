@@ -136,22 +136,27 @@ Requirements: DSH 0.2.2-rc.1 or compatible (`engines.dsh` declares `>=0.2.2-0 <0
 
 ```bash
 dsh plugin --profile web add github:T-splines/dsh-lite          # follows main
-dsh plugin --profile web add "github:T-splines/dsh-lite#v0.6.1"  # pinned to a tag
+dsh plugin --profile web add "github:T-splines/dsh-lite#v0.6.2"  # pinned to a tag
 ```
 
 `dsh plugin add` forwards to pnpm verbatim, so any GitHub spec pnpm understands works; the plugin has zero dependencies and no build step, so a source install never triggers the `allowBuilds` approval. The prebuilt tarball attached to each GitHub Release works too:
 
 ```bash
-dsh plugin --profile web add https://github.com/T-splines/dsh-lite/releases/download/v0.6.1/dsh-lite-0.6.1.tgz
+dsh plugin --profile web add https://github.com/T-splines/dsh-lite/releases/download/v0.6.2/dsh-lite-0.6.2.tgz
 ```
 
 ### From npm
 
-The package name is `dsh-lite` (unscoped). The first npm release is still pending; once published:
+The package name is `dsh-lite` (unscoped), published to npmjs with Sigstore provenance:
 
 ```bash
-dsh plugin --profile web add dsh-lite
+dsh plugin --profile web add dsh-lite            # follow latest
+dsh plugin --profile web add dsh-lite@0.6.2      # pin a version
 ```
+
+> The npm page can lag a few minutes after `npm publish`: the registry processes asynchronously, and a `PUT` returning 202 means accepted, not finished.
+
+All three paths install the same code: npm (simplest), a GitHub tag (pins any historical commit), or the prebuilt Release tarball (no pnpm GitHub resolution).
 
 ### From source
 

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.6.2 — 2026-12-05
+
 ### Changed
 
 - Wide layouts (≥720px) open the session list by default, and the desktop console (≥900px) is now a two-column grid like the foldable range: the list is a persistent sidebar with no backdrop (clicking the chat never closes it) and the console card centres in the remaining width. A user who closes the sidebar keeps it closed for the visit; a viewport that grows wide re-opens it unless they did. Selecting a session no longer closes the sidebar on wide screens.

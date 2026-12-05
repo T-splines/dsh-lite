@@ -1,6 +1,6 @@
 {
   "name": "dsh-lite",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "description": "Minimal, low-traffic bilingual mobile Web/PWA surface for DeepSeek Harness: paged sessions, approvals, images, plan/insights, fork/export, workspaces, permission presets, and three theme families.",
   "type": "module",
   "main": "lib/index.js",

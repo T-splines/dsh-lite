@@ -7,7 +7,7 @@ import {
   languageToggleText,
   setLanguage,
   t,
-} from './i18n.js?v=30'
+} from './i18n.js?v=31'
 import {
   COLOR_MODES,
   THEME_CHANGE_EVENT,
@@ -17,8 +17,8 @@ import {
   setColorMode,
   setThemeFamily,
   toggleColorMode,
-} from './theme.js?v=30'
-import { buildAnswerBatch, hasOptions, isAnswered } from './question-answers.js?v=30'
+} from './theme.js?v=31'
+import { buildAnswerBatch, hasOptions, isAnswered } from './question-answers.js?v=31'
 
 const API = {
   bootstrap: '/api/lite/bootstrap',
@@ -184,7 +184,6 @@ const el = {
   fullPageHeaderButton: document.getElementById('fullPageHeaderButton'),
   notifyToggle: document.getElementById('notifyToggle'),
   notifyLabel: document.getElementById('notifyLabel'),
-  sessionSearchBar: document.getElementById('sessionSearchBar'),
   listToolbar: document.getElementById('listToolbar'),
   viewMenuButton: document.getElementById('viewMenuButton'),
   viewSummary: document.getElementById('viewSummary'),
@@ -1560,6 +1559,7 @@ async function sendAnswers(sessionId, callId, answers, buttons, activeButton, pe
       state.session.questions = (Array.isArray(state.session.questions) ? state.session.questions : [])
         .filter((call) => call.callId !== callId)
       state.session.waiting = state.session.questions.length > 0
+        || (Array.isArray(state.session.approval) && state.session.approval.length > 0)
     }
     state.questionSignature = ''
     renderSession()
@@ -1913,12 +1913,18 @@ function blockStart(line) {
 }
 
 function renderInline(text) {
+  const codes = []
   return escapeHtml(text)
-    .replace(/`([^`\n]+)`/g, '<code>$1</code>')
+    .replace(/`([^`\n]+)`/g, (_match, code) => {
+      const token = `\u0000CODE${codes.length}\u0000`
+      codes.push(`<code>${code}</code>`)
+      return token
+    })
     .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
     .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
     .replace(/~~([^~\n]+)~~/g, '<del>$1</del>')
     .replace(/\n/g, '<br>')
+    .replace(/\u0000CODE(\d+)\u0000/g, (_match, index) => codes[Number(index)] ?? '')
 }
 
 function escapeHtml(text) {
@@ -2774,9 +2780,9 @@ async function copyMarkdown(session) {
     if (!response.ok) {
       throw new Error(response.status === 404 ? t('会话不存在') : t('宿主未启用 Markdown 导出'))
     }
-    await copyText(await response.text())
+    const copied = await copyText(await response.text())
     clearBanner()
-    showBanner(t('已复制 Markdown'), false, 'ok')
+    showBanner(copied ? t('已复制 Markdown') : t('复制失败'), false, copied ? 'ok' : undefined)
   } catch (error) {
     clearBanner()
     handleError(error)

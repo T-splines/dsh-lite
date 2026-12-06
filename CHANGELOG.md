@@ -2,9 +2,19 @@
 
 ## Unreleased
 
+## 0.6.3 — 2026-12-07
+
 ### Changed
 
-- `package.json` 的 `description` 改为中文主句在前、英文副句在后。npm 列表页与插件市场卡片显示的就是这一句，原来只有英文。**元数据随包发布，因此 npm 页面要等下一次真正发版的版本才更新**；本次只改仓库，不发新版本。
+- `package.json` `description` 改为中文主句在前、英文副句在后，本次随 `0.6.3` 一并发布至 npm 与插件市场。/ `package.json` description now leads with Chinese followed by English and ships to npm with `0.6.3`.
+- PWA 静态壳层版本升至 `v31`。/ Bumped PWA shell asset version to `v31`.
+
+### Fixed
+
+- **审批空闲超时窗口（45s）生效**：`relayApproval` 与 `createHeldApproval` 现正确传入 `APPROVAL_IDLE_MS`（45s）而非误用 `QUESTION_LITE_ACTIVE_MS`（30s），同时 `noteLiteActivity` 的活跃记录保留窗口提升至 `max(30s, 45s)`。/ Wired `APPROVAL_IDLE_MS` (45s) into `relayApproval` and `createHeldApproval` instead of falling back to the 30s question window, and aligned activity map eviction.
+- **历史分页参数校验与空事件防御**：`/api/lite/history` 拒绝空串或非整数 `beforeSeq`（返回 400）；`segmentFromArray` 与 `collectIncremental` 遇到 `null` 日志项时安全跳过，避免空指针异常。/ `/api/lite/history` now strictly rejects empty or non-integer `beforeSeq` with 400; `segmentFromArray` and `collectIncremental` safely skip `null` entries.
+- **纯图片用户消息可见性**：无文本的纯图片提示在会话分段、历史分页与排队列表中不再被静默过滤，改为以 `[图片]` / `[N 张图片]` 展示并保持不可文本编辑状态。/ Image-only user prompts are now rendered as `[图片]` / `[N 张图片]` in segments, history, and the queue instead of being dropped.
+- **前端交互与渲染细节修复**：将顶栏 `#planChip` 从 `<span>` 改为 `<button type="button">` 使禁用状态与键盘可达性生效；`renderInline` 先保护行内代码片段再解析链接/粗体/删除线，避免污染 `` `code` `` 内容；`sendAnswers` 清理 `waiting` 状态时同时检查待处理审批；`copyMarkdown` 检查剪贴板返回值并在失败时提示；`sw.js` 仅缓存 `GET` 且 `response.ok` 的响应；移除 `el` 对象中重复的 `sessionSearchBar` 键。/ Fixed `#planChip` element semantics (`<button type="button">`), inline-code protection in `renderInline`, `sendAnswers` waiting state when approvals remain pending, `copyMarkdown` failure feedback, `sw.js` `GET` + `response.ok` caching guard, and duplicate `sessionSearchBar` key.
 
 ## 0.6.2 — 2026-12-05
 

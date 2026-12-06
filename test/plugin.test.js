@@ -2017,3 +2017,29 @@ test('session state exposes the current tool activity while running', async () =
     count: 1,
   })
 })
+
+test('history endpoint rejects empty or non-integer beforeSeq', async () => {
+  const h = harness()
+  const empty = await get(h, '/api/lite/history?id=s1&beforeSeq=')
+  assert.equal(empty.status, 400)
+  const bad = await get(h, '/api/lite/history?id=s1&beforeSeq=1.5')
+  assert.equal(bad.status, 400)
+})
+
+test('approval honors the 45s APPROVAL_IDLE_MS window before handing back', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] })
+  const h = harness()
+  await get(h, '/api/lite/session?id=s1')
+  let delegated = 0
+  const relay = h.dispatch('approval/request', approvalRequest(), async () => {
+    delegated += 1
+    return 'unavailable'
+  })
+  await tick()
+  t.mock.timers.tick(35_000)
+  await tick()
+  assert.equal(delegated, 0)
+  t.mock.timers.tick(15_000)
+  assert.equal(await relay, 'unavailable')
+  assert.equal(delegated, 1)
+})

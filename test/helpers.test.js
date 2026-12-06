@@ -390,3 +390,46 @@ test('clipText preserves short text and truncates long text once', () => {
   assert.equal(clipped.length, 12000 + '\n\n…（已截断，完整内容请在完整页面查看）'.length)
   assert.ok(clipped.startsWith('y'.repeat(12000)))
 })
+
+test('image-only user prompts remain visible in segments, history, and queue', () => {
+  const oneImage = {
+    type: 'user/message',
+    seq: 1,
+    time: 100,
+    data: { source: { kind: 'user' }, content: [{ type: 'image', mediaType: 'image/png', data: 'abc' }] },
+  }
+  const twoImages = {
+    type: 'user/message',
+    seq: 2,
+    time: 200,
+    data: {
+      source: { kind: 'user' },
+      content: [
+        { type: 'image', mediaType: 'image/png', data: 'a' },
+        { type: 'image', mediaType: 'image/jpeg', data: 'b' },
+      ],
+    },
+  }
+  assert.equal(isHumanPrompt(oneImage), true)
+  assert.equal(isHumanPrompt(twoImages), true)
+  assert.deepEqual(visibleMessageAt(oneImage), { role: 'user', text: '[图片]', seq: 1, time: 100 })
+  assert.deepEqual(visibleMessageAt(twoImages), { role: 'user', text: '[2 张图片]', seq: 2, time: 200 })
+
+  const seg = segmentFromArray([null, oneImage, null, twoImages])
+  assert.equal(seg.messages.length, 1)
+  assert.equal(seg.messages[0].text, '[2 张图片]')
+  assert.equal(seg.hasMore, true)
+
+  const page = collectFromArray([null, oneImage, null, twoImages], 2)
+  assert.equal(page.messages.length, 1)
+  assert.equal(page.messages[0].text, '[图片]')
+
+  const queued = queueFromInbox({
+    'next-turn': [
+      { id: 'q-img', source: { kind: 'user' }, content: [{ type: 'image', mediaType: 'image/png', data: 'x' }] },
+    ],
+  }, true)
+  assert.deepEqual(queued, [
+    { id: 'q-img', text: '[图片]', target: 'next-turn', steerable: true, editable: false },
+  ])
+})

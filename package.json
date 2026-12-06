@@ -1,6 +1,6 @@
 {
   "name": "dsh-lite",
-  "version": "0.6.2",
+  "version": "0.6.3",
   "description": "极致精简、低流量的 DeepSeek Harness 移动端 Web/PWA 界面：会话分页、审批、图片、计划与运行洞察、分叉/导出、工作区、权限预设与三套主题。Minimal, low-traffic bilingual mobile Web/PWA surface for DeepSeek Harness.",
   "type": "module",
   "main": "lib/index.js",

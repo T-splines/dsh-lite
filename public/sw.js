@@ -1,12 +1,12 @@
-const CACHE = 'dsh-lite-v30'
+const CACHE = 'dsh-lite-v31'
 const SHELL = [
   '/lite/',
-  '/lite/app.js?v=30',
-  '/lite/i18n.js?v=30',
-  '/lite/style.css?v=30',
-  '/lite/theme.css?v=30',
-  '/lite/theme.js?v=30',
-  '/lite/question-answers.js?v=30',
+  '/lite/app.js?v=31',
+  '/lite/i18n.js?v=31',
+  '/lite/style.css?v=31',
+  '/lite/theme.css?v=31',
+  '/lite/theme.js?v=31',
+  '/lite/question-answers.js?v=31',
   '/lite/manifest.webmanifest',
   '/lite/icon-192.png',
   '/lite/icon-512.png',
@@ -54,6 +54,7 @@ self.addEventListener('notificationclick', (event) => {
 })
 
 self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return
   const url = new URL(event.request.url)
   if (url.origin !== self.location.origin) return
   if (url.pathname.startsWith('/api/')) return
@@ -67,8 +68,10 @@ self.addEventListener('fetch', (event) => {
     caches.match(event.request).then((hit) => {
       if (hit !== undefined) return hit
       return fetch(event.request).then((response) => {
-        const copy = response.clone()
-        caches.open(CACHE).then((cache) => cache.put(event.request, copy)).catch(() => {})
+        if (response.ok) {
+          const copy = response.clone()
+          caches.open(CACHE).then((cache) => cache.put(event.request, copy)).catch(() => {})
+        }
         return response
       })
     }),

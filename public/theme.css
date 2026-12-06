@@ -2422,6 +2422,31 @@
   color: var(--ds-text);
 }
 
+[data-theme-family] .workspace-add-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  margin: 12px 0 4px;
+  padding: 7px 10px;
+  border: 1px dashed var(--ds-border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ds-text-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+[data-theme-family] .workspace-add-button:hover {
+  background: var(--ds-tint);
+  border-color: var(--ds-border-strong, var(--ds-border));
+  color: var(--ds-text);
+}
+
 [data-theme-family] .session-more {
   width: 28px;
   height: 28px;

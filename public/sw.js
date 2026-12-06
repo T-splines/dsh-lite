@@ -1,12 +1,12 @@
-const CACHE = 'dsh-lite-v34'
+const CACHE = 'dsh-lite-v35'
 const SHELL = [
   '/lite/',
-  '/lite/app.js?v=34',
-  '/lite/i18n.js?v=34',
-  '/lite/style.css?v=34',
-  '/lite/theme.css?v=34',
-  '/lite/theme.js?v=34',
-  '/lite/question-answers.js?v=34',
+  '/lite/app.js?v=35',
+  '/lite/i18n.js?v=35',
+  '/lite/style.css?v=35',
+  '/lite/theme.css?v=35',
+  '/lite/theme.js?v=35',
+  '/lite/question-answers.js?v=35',
   '/lite/manifest.webmanifest',
   '/lite/icon-192.png',
   '/lite/icon-512.png',

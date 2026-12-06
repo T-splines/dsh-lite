@@ -52,6 +52,7 @@ function harness(overrides = {}, options = {}) {
     model: null,
     cancel: null,
     create: null,
+    createWorkspace: null,
     fork: null,
     permissions: null,
     queue: null,
@@ -293,6 +294,13 @@ function harness(overrides = {}, options = {}) {
         if (index >= 0) pinnedSessionIds.splice(index, 1)
         return { pinnedSessionIds: [...pinnedSessionIds] }
       },
+      async create(request) {
+        calls.createWorkspace = request
+        return {
+          workspace: { id: 'w-created', path: request.path, title: 'Created' },
+          created: true,
+        }
+      },
     },
     commands: hostCommands,
     agentPresets: {
@@ -363,6 +371,7 @@ test('apply mounts redirect, assets, compact API, and command routes', () => {
       'GET /api/lite/sessions',
       'POST /api/lite/answer',
       'POST /api/lite/approval',
+      'POST /api/lite/workspace',
       'GET /api/lite/commands',
       'POST /api/lite/command',
     ],
@@ -2086,5 +2095,72 @@ test('bootstrap and sessions expose attention state for approval, question, and 
   const after = await (await get(h, '/api/lite/bootstrap?refresh=1')).json()
   assert.equal(after.sessions.find((row) => row.id === 's1').attention, 'blocked')
   assert.equal(after.sessions.find((row) => row.id === 's3').attention, 'question')
+})
+
+test('new reuses an existing unarchived blank session in the target workspace and bootstrap flags blank rows', async () => {
+  const records = [
+    { header: { id: 's-used', cwd: '/work/alpha', origin: 'user', createdAt: 100 }, live: false },
+    { header: { id: 's-blank-archived', cwd: '/work/alpha', origin: 'user', createdAt: 400 }, live: true },
+    { header: { id: 's-blank-live', cwd: '/work/alpha', origin: 'user', createdAt: 300 }, live: true },
+    { header: { id: 's-other-ws', cwd: '/work/beta', origin: 'user', createdAt: 500 }, live: true },
+  ]
+  const h = harness({
+    sessionController: {
+      async create(request) {
+        h.calls.create = request
+        return { sessionId: request.sessionId ?? 'fresh-session' }
+      },
+      async modelCatalog() {
+        return { default: null, groups: [] }
+      },
+    },
+  }, {
+    records,
+    archivedSessionIds: ['s-blank-archived'],
+    workspaces: [
+      { id: 'w-alpha', path: '/work/alpha', title: 'Alpha', sessionIds: ['s-used', 's-blank-archived', 's-blank-live'] },
+      { id: 'w-beta', path: '/work/beta', title: 'Beta', sessionIds: ['s-other-ws'] },
+    ],
+    hints: [
+      ['s-used', { title: 'Real work', sessionListMetadata: { blank: false, lastPromptAt: 100 } }],
+      ['s-blank-archived', { title: '', sessionListMetadata: { blank: true, lastPromptAt: 400 } }],
+      ['s-blank-live', { title: '', sessionListMetadata: { blank: true, lastPromptAt: 300 } }],
+      ['s-other-ws', { title: '', sessionListMetadata: { blank: true, lastPromptAt: 500 } }],
+    ],
+  })
+
+  const bootstrap = await (await get(h, '/api/lite/bootstrap?refresh=1')).json()
+  assert.equal(bootstrap.sessions.find((row) => row.id === 's-blank-live')?.blank, true)
+  assert.equal(bootstrap.sessions.find((row) => row.id === 's-used')?.blank, undefined)
+
+  const reused = await (await post(h, '/api/lite/new', { workspaceId: 'w-alpha' })).json()
+  assert.equal(reused.ok, true)
+  assert.equal(reused.sessionId, 's-blank-live')
+  assert.equal(reused.reused, true)
+  assert.deepEqual(h.calls.create, { workspaceId: 'w-alpha', sessionId: 's-blank-live' })
+
+  // Unknown workspace does not reuse any blank from another workspace.
+  const fresh = await (await post(h, '/api/lite/new', { workspaceId: 'w-missing' })).json()
+  assert.equal(fresh.sessionId, 'fresh-session')
+  assert.equal(fresh.reused, undefined)
+  assert.deepEqual(h.calls.create, { workspaceId: 'w-missing' })
+})
+
+test('workspace creates a workspace, validates path, and reports unsupported hosts', async () => {
+  const h = harness()
+  const ok = await post(h, '/api/lite/workspace', { path: '  /work/new-repo  ' })
+  assert.equal(ok.status, 200)
+  assert.deepEqual(await ok.json(), {
+    ok: true,
+    workspace: { id: 'w-created', title: 'Created', path: '/work/new-repo' },
+    created: true,
+  })
+  assert.deepEqual(h.calls.createWorkspace, { path: '/work/new-repo' })
+
+  assert.equal((await post(h, '/api/lite/workspace', { path: '   ' })).status, 400)
+  assert.equal((await post(h, '/api/lite/workspace', { path: 'x'.repeat(1025) })).status, 413)
+
+  const unsupported = harness({ workspaceController: {} })
+  assert.equal((await post(unsupported, '/api/lite/workspace', { path: '/work/a' })).status, 501)
 })
 

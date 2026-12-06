@@ -210,6 +210,12 @@ export const EN_TRANSLATIONS = Object.freeze({
   '待审批': 'Needs approval',
   '已阻塞': 'Blocked',
   '在 {title} 中新建会话': 'New session in {title}',
+  '新会话': 'New session',
+  '添加工作区': 'Add workspace',
+  '输入宿主机上已存在的目录绝对路径。': 'Enter an existing absolute directory path on the host.',
+  '添加': 'Add',
+  '已添加工作区': 'Workspace added',
+  '工作区已存在，已切换': 'Workspace already exists; switched to it',
 
   // Session actions
   '重命名': 'Rename',

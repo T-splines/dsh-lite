@@ -7,7 +7,7 @@ import {
   languageToggleText,
   setLanguage,
   t,
-} from './i18n.js?v=34'
+} from './i18n.js?v=35'
 import {
   COLOR_MODES,
   THEME_CHANGE_EVENT,
@@ -17,8 +17,8 @@ import {
   setColorMode,
   setThemeFamily,
   toggleColorMode,
-} from './theme.js?v=34'
-import { buildAnswerBatch, hasOptions, isAnswered } from './question-answers.js?v=34'
+} from './theme.js?v=35'
+import { buildAnswerBatch, hasOptions, isAnswered } from './question-answers.js?v=35'
 
 const API = {
   bootstrap: '/api/lite/bootstrap',
@@ -42,6 +42,7 @@ const API = {
   sessions: '/api/lite/sessions',
   answer: '/api/lite/answer',
   approval: '/api/lite/approval',
+  workspace: '/api/lite/workspace',
 }
 
 const STORAGE = {
@@ -71,6 +72,7 @@ const state = {
   timer: null,
   pollToken: 0,
   sending: false,
+  creatingSession: false,
   authError: false,
   bannerTimer: null,
   installPrompt: null,
@@ -893,6 +895,7 @@ function openSession(id) {
   state.answeredCalls.clear()
   clearPendingImages()
   if (!sheetSidebarQuery().matches) closeSheet()
+  renderSessionList()
   restoreDraft()
   renderHeader(findSession(id))
   renderEmpty(t('加载中…'))
@@ -1053,8 +1056,13 @@ async function toggleNotifications() {
   showBanner(t('已开启完成提醒：页面在后台时可用，关闭页面后不保证'), false, 'ok')
 }
 
+function sessionDisplayTitle(session) {
+  if (session?.blank === true) return t('新会话')
+  return session?.title || ''
+}
+
 function renderHeader(row) {
-  el.title.textContent = row?.title || 'DSH Lite'
+  el.title.textContent = sessionDisplayTitle(row) || 'DSH Lite'
   setSubtitle(row?.cwd, row?.running, row?.live, row?.archived)
   el.goalBar.hidden = true
   el.goalBar.classList.remove('expanded')
@@ -1140,7 +1148,8 @@ function renderSession() {
   const session = state.session
   if (session === null) return
   const row = findSession(session.id) || session
-  el.title.textContent = session.title || row.title || t('会话')
+  const emptyBlank = row?.blank === true && (!Array.isArray(session.messages) || session.messages.length === 0)
+  el.title.textContent = emptyBlank ? t('新会话') : (session.title || sessionDisplayTitle(row) || t('会话'))
   setSubtitle(session.cwd, session.running, session.live, session.archived)
   renderContext(session.context)
   renderPlan(session.plan)
@@ -2472,6 +2481,17 @@ function renderSessionList() {
         el.sessionList.append(groupMoreButton(group))
       }
     }
+    if (!archivedOnly() && Number.isInteger(state.bootstrap?.archivedCount)) {
+      const addWs = document.createElement('button')
+      addWs.type = 'button'
+      addWs.className = 'workspace-add-button'
+      addWs.innerHTML = '<svg class="ui-icon ui-icon-sm" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>'
+      const label = document.createElement('span')
+      label.textContent = t('添加工作区')
+      addWs.append(label)
+      addWs.addEventListener('click', () => void createWorkspace())
+      el.sessionList.append(addWs)
+    }
   } else {
     for (const session of [...sessions].sort(compareSessionRows)) {
       el.sessionList.append(sessionRow(session, { showWorkspace: true }))
@@ -2483,6 +2503,7 @@ function renderSessionList() {
 function sessionRow(session, options = {}) {
   const archived = session.archived === true || archivedOnly()
   const attention = typeof session.attention === 'string' && session.attention.length > 0 ? session.attention : ''
+  const displayTitle = sessionDisplayTitle(session)
   const row = document.createElement('div')
   row.className = `session-row${session.id === state.sessionId ? ' active' : ''}${session.pinned === true ? ' pinned' : ''}${archived ? ' archived' : ''}${attention ? ' needs-attention' : ''}`
   row.dataset.id = session.id
@@ -2490,7 +2511,7 @@ function sessionRow(session, options = {}) {
   const open = document.createElement('button')
   open.type = 'button'
   open.className = 'session-open'
-  open.setAttribute('aria-label', t('打开会话 {title}', { title: session.title }))
+  open.setAttribute('aria-label', t('打开会话 {title}', { title: displayTitle }))
   open.addEventListener('click', () => openSession(session.id))
 
   const indicator = document.createElement('span')
@@ -2503,8 +2524,8 @@ function sessionRow(session, options = {}) {
   titleRow.className = 'session-title-row'
   const name = document.createElement('span')
   name.className = 'session-name'
-  name.textContent = session.title
-  name.title = session.title
+  name.textContent = displayTitle
+  name.title = displayTitle
   titleRow.append(name)
   if (attention) {
     const badge = document.createElement('span')
@@ -3478,6 +3499,8 @@ async function loadEarlier() {
 }
 
 async function newSession(override = {}) {
+  if (state.creatingSession) return
+  state.creatingSession = true
   try {
     const preset = el.presetBar.hidden ? undefined : el.presetSelect.value || undefined
     let workspaceId = typeof override?.workspaceId === 'string' && override.workspaceId.length > 0
@@ -3498,6 +3521,10 @@ async function newSession(override = {}) {
       if (cwd.length === 0) return
       workspaceId = undefined
     }
+    if (workspaceId !== undefined && state.collapsedGroups.has(workspaceId)) {
+      state.collapsedGroups.delete(workspaceId)
+      saveCollapsedGroups()
+    }
     const draft = el.prompt.value
     const images = state.pendingImages
     const options = {}
@@ -3506,6 +3533,11 @@ async function newSession(override = {}) {
     if (cwd !== undefined) options.cwd = cwd
     const data = await post(API.new, options)
     await loadBootstrap(true)
+    if (data.sessionId === state.sessionId) {
+      renderSessionList()
+      el.prompt.focus()
+      return
+    }
     openSession(data.sessionId)
     if (draft.trim().length > 0) {
       state.drafts[data.sessionId] = draft.slice(0, MAX_DRAFT_CHARS)
@@ -3519,6 +3551,33 @@ async function newSession(override = {}) {
       renderImageTray()
     }
     el.prompt.focus()
+  } catch (error) {
+    handleError(error)
+  } finally {
+    state.creatingSession = false
+  }
+}
+
+async function createWorkspace() {
+  const value = await showDialog({
+    title: t('添加工作区'),
+    message: t('输入宿主机上已存在的目录绝对路径。'),
+    input: true,
+    placeholder: '/Users/you/project',
+    confirmText: t('添加'),
+    cancelText: t('取消'),
+  })
+  if (value === null) return
+  const path = value.trim()
+  if (path.length === 0) return
+  try {
+    const data = await post(API.workspace, { path })
+    await loadBootstrap(true)
+    showBanner(data.created === true ? t('已添加工作区') : t('工作区已存在，已切换'), false, 'ok')
+    const wsId = data.workspace?.id
+    if (typeof wsId === 'string' && wsId.length > 0) {
+      await newSession({ workspaceId: wsId })
+    }
   } catch (error) {
     handleError(error)
   }

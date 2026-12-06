@@ -8,6 +8,7 @@
 
 - **完整网页版左侧栏常驻 Lite 入口**：在宿主 `sidebar.footer.action` 槽位（「设置/更多」正上方）新增常驻「Lite 精简模式 / Lite mode」切换按钮，无论是否已选中会话均一眼可见，点击自动携带当前会话 ID 跳转 `/lite/`；同时保留原有会话行与标题栏 `⋯` 菜单入口。/ Added an always-visible "Lite mode" entry in the full page's left sidebar footer (`sidebar.footer.action`, above Settings/More) that carries over the active session into `/lite/`, alongside the existing session context-menu items.
 - **Lite 全端顶栏直达完整版入口**：取消顶栏「完整版」按钮的桌面端限制，手机端与桌面端顶栏均常驻带图标的切换按钮，随时一键返回完整网页版。/ Made the top-bar "Full" switcher visible across both mobile and desktop layouts for one-tap return to the full page.
+- **Lite 侧栏直接添加工作区（`POST /api/lite/workspace`）**：工作区列表底部新增轻量「+ 添加工作区」入口，输入宿主机目录路径即可调用宿主 `workspaceController.create` 注册工作区并立即切换进入，无需再切回完整版添加项目目录。/ Added `POST /api/lite/workspace` and a subtle "+ Add workspace" button at the bottom of the grouped sidebar to register an existing host directory directly from Lite.
 
 ### Changed
 
@@ -15,7 +16,11 @@
 - **对话阅读区与气泡体系去重重构**：将所有主题家族的助手回复改为无边框、无卡片阴影的文档流排布（消除“盒子套盒子”的视觉压迫感，代码块仍保持清晰独立卡片），并将 `mac` 主题刺眼的高饱和亮蓝用户气泡收敛为沉稳的浅灰蓝 / 深石板色系；全面去重顶栏/输入区装饰光带与多余边框，转为轻盈幽灵图标按钮。/ Converted assistant replies to borderless document-flow prose across all theme families, refined `mac` user bubbles to calm slate tones, and converted chrome controls to lightweight ghost buttons.
 - **侧栏信息架构与桌面端（≥900px）全屏双栏工作台重构**：桌面端废除悬空圆角手机壳，改为全高全宽双栏工作台（左侧 310–336px 固定侧栏 + 右侧 100% 铺满主区，阅读流与输入胶囊居中 820px 黄金宽度）；侧栏顶部精简为全宽「新建会话」主操作按钮 + 默认折叠的新建选项抽屉（预设/工作区按需展开），会话列表用极简状态圆点替代花哨彩色字母方块，底部收敛为单行轻量工具栏。/ Replaced the floating desktop phone-shell with a full-bleed two-pane workspace, streamlined the sidebar with a primary New Session CTA, collapsible creation options, minimal status indicators, and a clean single-row footer utility bar.
 - **侧栏前后端协同降噪与待处理分诊（Attention Triage）**：后端 `/api/lite/bootstrap` 与 `/api/lite/sessions` 在零额外磁盘 I/O 下为活跃会话附加 `attention`（`approval` / `question` / `blocked`）并在审批/提问变更时立即刷新缓存；前端新增侧栏顶部「需要处理」置顶分区与琥珀色状态徽标，自动将待处理会话抬升至折叠水位线之上；移除空闲会话的蓝点与“工作区+选中行”双重蓝框高亮，改为柔和无边框选中底色，桌面端悬停渐显 `⋯` 与工作区行内 `+` 一键新建按钮。/ Added zero-I/O backend `attention` state (`approval`/`question`/`blocked`) with immediate cache invalidation; added a top "Needs attention" sidebar section with amber badges, removed idle blue dots and double blue-box highlights in favor of soft borderless active pills, and added hover-revealed `⋯` and inline workspace `+` new-session actions.
-- **现代统一输入胶囊与统一 SVG 图标系统**：将手机端与桌面端的输入框、图片托盘、加图按钮、模型/思考强度选择器、刷新按钮、桌面快捷键提示（`⌘/Ctrl + Enter 发送`）与发送按钮整合为统一的圆角输入胶囊（`.composer-shell`），并用统一描边的内联 SVG 图标替换生硬字符；全面适配所有主题家族深浅色模式并刷新截图，PWA 静态壳层版本升至 `v34`。/ Unified the composer into a modern rounded input shell (`.composer-shell`) with inline SVG icons, refreshed screenshots, and bumped PWA shell version to `v34`.
+- **现代统一输入胶囊与统一 SVG 图标系统**：将手机端与桌面端的输入框、图片托盘、加图按钮、模型/思考强度选择器、刷新按钮、桌面快捷键提示（`⌘/Ctrl + Enter 发送`）与发送按钮整合为统一的圆角输入胶囊（`.composer-shell`），并用统一描边的内联 SVG 图标替换生硬字符；全面适配所有主题家族深浅色模式并刷新截图，PWA 静态壳层版本升至 `v35`。/ Unified the composer into a modern rounded input shell (`.composer-shell`) with inline SVG icons, refreshed screenshots, and bumped PWA shell version to `v35`.
+
+### Fixed
+
+- **对齐官方空白会话复用逻辑与桌面端侧栏选中态同步**：后端 `/api/lite/new` 现与宿主 `createInWorkspace` 对齐，在目标工作区已有未归档空白会话时自动复用（传入 `sessionId` 并返回 `reused: true`），不再反复堆叠同名空白条目；列表行透出 `blank: true` 并在前端显示为「新会话 / New session」以区分真实对话；同时修复桌面端 `openSession` 未立即重绘侧栏列表导致切换会话时高亮不跟随的 BUG。/ Aligned `/api/lite/new` with host `createInWorkspace` blank-session reuse so repeated clicks on `+` reuse an existing unarchived blank session instead of stacking duplicates, labeled blank rows as "New session", and fixed desktop sidebar active-state refresh on session switch.
 
 ## 0.6.3 — 2026-12-07
 

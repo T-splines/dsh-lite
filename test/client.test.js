@@ -11,13 +11,19 @@ const client = readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8'
 test('the client bundle is declared where dsh-client-modules looks for it', () => {
   assert.equal(pkg.exports['./client'], './lib/client.js')
   assert.equal(pkg.dsh?.client?.platform, 'web')
-  assert.deepEqual(pkg.dsh.client.inject, ['@deepseek-ai/dsh-client-locale', '@deepseek-ai/dsh-client-ui-context-menu'])
+  assert.deepEqual(pkg.dsh.client.inject, [
+    '@deepseek-ai/dsh-client-locale',
+    '@deepseek-ai/dsh-client-ui-context-menu',
+    '@deepseek-ai/dsh-client-ui-slots',
+  ])
 })
 
 test('the client bundle lists every service it reads in exports.inject', () => {
   assert.match(client, /exports\.inject\s*=\s*inject/)
   const injected = /const inject = \[([^\]]+)\]/.exec(client)?.[1] ?? ''
-  for (const service of ['contextMenus', 'locale']) assert.ok(injected.includes(`'${service}'`), `inject must list ${service}`)
+  for (const service of ['contextMenus', 'locale', 'slots']) {
+    assert.ok(injected.includes(`'${service}'`), `inject must list ${service}`)
+  }
   const reads = new Set([...client.matchAll(/ctx\.([A-Za-z]+)\./g)].map((match) => match[1]))
   for (const service of reads) {
     if (service === 'effect') continue // cordis fiber API, not a service
@@ -25,8 +31,9 @@ test('the client bundle lists every service it reads in exports.inject', () => {
   }
 })
 
-test('the menu item carries the session into Lite through the deep link Lite already reads', () => {
+test('the client bundle registers both persistent sidebar entry and session menu items', () => {
   assert.match(client, /\/lite\/\?session=/)
-  assert.match(client, /target/)
+  assert.match(client, /sidebar\.footer\.action/)
+  assert.match(client, /dsh-lite\.sidebar-entry/)
   assert.match(client, /'session', 'sessionHeader'/)
 })

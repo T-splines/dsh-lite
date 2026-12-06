@@ -7,7 +7,7 @@ import {
   languageToggleText,
   setLanguage,
   t,
-} from './i18n.js?v=31'
+} from './i18n.js?v=33'
 import {
   COLOR_MODES,
   THEME_CHANGE_EVENT,
@@ -17,8 +17,8 @@ import {
   setColorMode,
   setThemeFamily,
   toggleColorMode,
-} from './theme.js?v=31'
-import { buildAnswerBatch, hasOptions, isAnswered } from './question-answers.js?v=31'
+} from './theme.js?v=33'
+import { buildAnswerBatch, hasOptions, isAnswered } from './question-answers.js?v=33'
 
 const API = {
   bootstrap: '/api/lite/bootstrap',
@@ -173,6 +173,8 @@ const el = {
   sessionList: document.getElementById('sessionList'),
   sheetSubtitle: document.getElementById('sheetSubtitle'),
   newSessionButton: document.getElementById('newSessionButton'),
+  newOptionsToggle: document.getElementById('newOptionsToggle'),
+  newSessionOptions: document.getElementById('newSessionOptions'),
   themeToggle: document.getElementById('themeToggle'),
   appearanceButton: document.getElementById('appearanceButton'),
   appearancePanel: document.getElementById('appearancePanel'),
@@ -2435,14 +2437,9 @@ function sessionRow(session, options = {}) {
   open.setAttribute('aria-label', t('打开会话 {title}', { title: session.title }))
   open.addEventListener('click', () => openSession(session.id))
 
-  const avatar = document.createElement('span')
-  avatar.className = 'session-avatar'
-  avatar.dataset.tone = String(sessionTone(session.id))
-  avatar.textContent = firstGlyph(session.title)
-  avatar.setAttribute('aria-hidden', 'true')
-  const status = document.createElement('span')
-  status.className = `session-status${session.running ? ' running' : session.live ? ' live' : ''}`
-  avatar.append(status)
+  const indicator = document.createElement('span')
+  indicator.className = `session-indicator${session.running ? ' running' : session.live ? ' live' : ''}`
+  indicator.setAttribute('aria-hidden', 'true')
 
   const body = document.createElement('span')
   body.className = 'session-body'
@@ -2473,7 +2470,7 @@ function sessionRow(session, options = {}) {
   else if (session.running) bits.push(t('运行中'))
   meta.textContent = bits.join(' · ')
   body.append(titleRow, meta)
-  open.append(avatar, body)
+  open.append(indicator, body)
 
   const more = document.createElement('button')
   more.type = 'button'
@@ -3033,6 +3030,15 @@ function renderModelOptions() {
   }
 }
 
+function syncNewOptionsToggle() {
+  const hasOptions = !el.presetBar.hidden || !el.workspaceBar.hidden
+  if (el.newOptionsToggle !== null) el.newOptionsToggle.hidden = !hasOptions
+  if (!hasOptions && el.newSessionOptions !== null) {
+    el.newSessionOptions.hidden = true
+    el.newOptionsToggle?.setAttribute('aria-expanded', 'false')
+  }
+}
+
 function renderPresets() {
   const presets = Array.isArray(state.bootstrap?.presets) ? state.bootstrap.presets : []
   const usable = presets.filter((preset) => typeof preset.id === 'string' && preset.id.length > 0)
@@ -3040,9 +3046,11 @@ function renderPresets() {
     el.presetBar.hidden = true
     el.presetSelect.replaceChildren()
     el.presetSelect.dataset.signature = ''
+    syncNewOptionsToggle()
     return
   }
   el.presetBar.hidden = false
+  syncNewOptionsToggle()
   const signature = usable.map((preset) => `${preset.id}:${preset.name ?? ''}:${preset.broken ?? ''}`).join('|')
   if (el.presetSelect.dataset.signature !== signature) {
     el.presetSelect.dataset.signature = signature
@@ -3070,9 +3078,11 @@ function renderWorkspaces() {
     el.workspaceBar.hidden = true
     el.workspaceSelect.replaceChildren()
     el.workspaceSelect.dataset.signature = ''
+    syncNewOptionsToggle()
     return
   }
   el.workspaceBar.hidden = false
+  syncNewOptionsToggle()
   const signature = usable.map((workspace) => `${workspace.id}:${workspace.title ?? ''}:${workspace.path ?? ''}`).join('|')
   const previous = el.workspaceSelect.value
   if (el.workspaceSelect.dataset.signature !== signature) {
@@ -3670,6 +3680,12 @@ function wireEvents() {
   el.send.addEventListener('click', () => void sendPrompt())
   el.stop.addEventListener('click', () => void stopTurn())
   el.newSessionButton.addEventListener('click', () => void newSession())
+  el.newOptionsToggle?.addEventListener('click', () => {
+    if (el.newSessionOptions === null) return
+    const nextOpen = el.newSessionOptions.hidden
+    el.newSessionOptions.hidden = !nextOpen
+    el.newOptionsToggle.setAttribute('aria-expanded', String(nextOpen))
+  })
   el.themeToggle.addEventListener('click', () => {
     toggleColorMode()
   })

@@ -6,11 +6,16 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Node.js](https://img.shields.io/badge/node-%3E%3D22-brightgreen.svg)](https://nodejs.org/)
 
-A deliberately minimal mobile Web/PWA surface for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness).
+A **low-traffic, high-focus** Web/PWA surface for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness).
 
-It is not a compressed clone of the full Web UI. It is a pocket panel that transfers only what a phone actually needs:
+DSH Lite exists for two equal reasons:
 
-- recent session titles, running state, search, rename, pin, archive / restore;
+1. **Minimize ongoing data usage**: when connecting remotely from a phone, tablet, or laptop back to your home DSH over WireGuard or another private network, avoid pulling full projections, tool traces, and historical attachments. The static frontend shell loads once and is cached by the Service Worker — making the interface refined, modern, and comfortable adds zero ongoing traffic.
+2. **Protect human attention**: human attention is scarce. While the full Web UI is built for deep engineering inspection and full control, Lite actively strips away low-signal engineering clutter so you can stay focused on the conversation, decisions, and problem solving itself across phone, tablet, and desktop.
+
+Core capabilities:
+
+- recent session titles, running state, search, rename, pin, archive / restore, and Workspace grouping;
 - current model, reasoning effort, context usage, current goal;
 - the newest conversation segment only, with explicit backward paging;
 - queue edit / remove / steer, slash commands;
@@ -19,7 +24,7 @@ It is not a compressed clone of the full Web UI. It is a pocket panel that trans
 - three visual families — Claude, Codex, and macOS — each with light, dark, and auto modes. Themes are a standard layer: features call `--ds-*` tokens and `.ds-*` primitives, never a family-specific color;
 - an offline PWA shell, code-block copy, and Markdown tables;
 - Chinese / English UI that follows the browser language on first visit, with a one-tap switch and a remembered choice;
-- responsive layout: full-screen on phones, a one-row header at narrow widths, a real two-pane sidebar at 720–899px (foldables / small tablets), a compact phone landscape mode, and a centered console panel on desktop, all from the same shell assets.
+- responsive layout across devices: full-screen on phones, two-pane sidebar on foldables / small tablets, compact phone landscape mode, and a full-bleed two-pane desktop workspace with a centered reading column, all served from the same cached shell.
 
 The page itself contains no session data. Every request goes through DSH's existing `connection.fetch` seam and reuses DSH's Host/Origin fence and cookie authentication. There is no second auth scheme.
 
@@ -48,7 +53,7 @@ The page itself contains no session data. Every request goes through DSH's exist
 | --- | --- | --- |
 | ![Session actions](docs/screenshots/dialog-dark.png) | ![Archived](docs/screenshots/archive-dark.png) | ![Answer card](docs/screenshots/question-dark.png) |
 
-On desktop the shell becomes a centered console panel (1440×900):
+On desktop the shell switches to a full-bleed two-pane workspace (1440×900):
 
 ![Desktop](docs/screenshots/desktop-dark.png)
 
@@ -67,7 +72,9 @@ The appearance panel in the session drawer footer switches family and mode:
 
 ![Appearance panel](docs/themes/appearance-panel.png)
 
-## Low-traffic by design
+## Low-traffic & high-focus by design
+
+"Lite" means restraint in **wire traffic and information noise**, not a stripped-down or crude UI — the static shell is precached once, so polishing the interface costs zero ongoing bandwidth:
 
 - Bootstrap returns the first 30 session headers, the model catalog, presets, and an archive count; no projection fold.
 - Lists page 30 at a time; search runs server-side across every session or archived row, not just the loaded page.
@@ -178,10 +185,10 @@ Uninstall: `dsh plugin --profile web remove dsh-lite`.
 
 | Direction | Entry | Session carried over? |
 |:--|:--|:--|
-| Full page → Lite | "Open in Lite" in the session header's "More actions" menu; or open `/lite/` directly | Yes: `/lite/?session=<id>` opens the same session in Lite |
-| Lite → Full page | the "full page" button in the session drawer footer | Yes: Lite writes the full page's session selection (`dsh.sessions.current`) first, so the full page reopens the same session |
+| Full page → Lite | Always-visible "Lite mode" button in the left sidebar footer (above Settings/More); or "Open in Lite" in the session header's "More actions" menu; or `/lite/` directly | Yes: `/lite/?session=<id>` opens the same session in Lite |
+| Lite → Full page | Always-visible "Full" button in the top bar (both mobile and desktop); or the "Full" button in the sidebar footer | Yes: Lite writes the full page's session selection (`dsh.sessions.current`) first, so the full page reopens the same session |
 
-A desktop app has no address bar, which is why the first row is how desktop users reach Lite — the menu item is there as soon as the plugin is installed in that host. The desktop shell does not let pages open new windows, so Lite replaces the window's current page; on wide screens Lite's header has a "full page" button to go back in one click, and the session list opens by default.
+A desktop app has no address bar, so the persistent sidebar footer entry and session context menu let desktop users switch to Lite in one click. Because the desktop shell disallows `window.open`, Lite navigates in-place, and the top bar's "Full" button brings you back immediately from any viewport size.
 
 ## API
 

@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+## 0.7.0 — 2026-12-07
+
+### Added
+
+- **完整网页版左侧栏常驻 Lite 入口**：在宿主 `sidebar.footer.action` 槽位（「设置/更多」正上方）新增常驻「Lite 精简模式 / Lite mode」切换按钮，无论是否已选中会话均一眼可见，点击自动携带当前会话 ID 跳转 `/lite/`；同时保留原有会话行与标题栏 `⋯` 菜单入口。/ Added an always-visible "Lite mode" entry in the full page's left sidebar footer (`sidebar.footer.action`, above Settings/More) that carries over the active session into `/lite/`, alongside the existing session context-menu items.
+- **Lite 全端顶栏直达完整版入口**：取消顶栏「完整版」按钮的桌面端限制，手机端与桌面端顶栏均常驻带图标的切换按钮，随时一键返回完整网页版。/ Made the top-bar "Full" switcher visible across both mobile and desktop layouts for one-tap return to the full page.
+
+### Changed
+
+- **产品定位与界面审美全面升级（高完成度 × 高信噪比 × 零持续流量开销）**：明确 DSH Lite 的双核心定位——静态前端壳一次缓存不产生持续流量，界面专注于剔除低价值工程噪声并提升日常对话与决策的阅读舒适度；同步更新 `package.json` 描述、`README.md`、`README.en.md` 与 `docs/parity.md`。/ Realigned product positioning and documentation around low ongoing traffic (one-time cached static shell) and high signal-to-noise focused UX.
+- **对话阅读区与气泡体系去重重构**：将所有主题家族的助手回复改为无边框、无卡片阴影的文档流排布（消除“盒子套盒子”的视觉压迫感，代码块仍保持清晰独立卡片），并将 `mac` 主题刺眼的高饱和亮蓝用户气泡收敛为沉稳的浅灰蓝 / 深石板色系；全面去重顶栏/输入区装饰光带与多余边框，转为轻盈幽灵图标按钮。/ Converted assistant replies to borderless document-flow prose across all theme families, refined `mac` user bubbles to calm slate tones, and converted chrome controls to lightweight ghost buttons.
+- **侧栏信息架构与桌面端（≥900px）全屏双栏工作台重构**：桌面端废除悬空圆角手机壳，改为全高全宽双栏工作台（左侧 310–336px 固定侧栏 + 右侧 100% 铺满主区，阅读流与输入胶囊居中 820px 黄金宽度）；侧栏顶部精简为全宽「新建会话」主操作按钮 + 默认折叠的新建选项抽屉（预设/工作区按需展开），会话列表用极简状态圆点替代花哨彩色字母方块，底部收敛为单行轻量工具栏。/ Replaced the floating desktop phone-shell with a full-bleed two-pane workspace, streamlined the sidebar with a primary New Session CTA, collapsible creation options, minimal status indicators, and a clean single-row footer utility bar.
+- **现代统一输入胶囊与统一 SVG 图标系统**：将手机端与桌面端的输入框、图片托盘、加图按钮、模型/思考强度选择器、刷新按钮、桌面快捷键提示（`⌘/Ctrl + Enter 发送`）与发送按钮整合为统一的圆角输入胶囊（`.composer-shell`），并用统一描边的内联 SVG 图标替换生硬字符；全面适配所有主题家族深浅色模式并刷新截图，PWA 静态壳层版本升至 `v33`。/ Unified the composer into a modern rounded input shell (`.composer-shell`) with inline SVG icons, refreshed screenshots, and bumped PWA shell version to `v33`.
+
 ## 0.6.3 — 2026-12-07
 
 ### Changed

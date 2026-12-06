@@ -210,6 +210,9 @@ await shot('insights-dark', 'docs/screenshots/insights-dark.png', { ctx: () => c
 await shot('permissions-dark', 'docs/screenshots/permissions-dark.png', { ctx: () => context({ mode: 'dark' }), run: async (page) => { await openSession(page, main); await openSessionActions(page, SCRIPTS.warm.title); await clickDialogAction(page, '权限模式') } })
 await shot('workspace-dark', 'docs/screenshots/workspace-dark.png', { ctx: () => context({ mode: 'dark' }), run: async (page) => {
   await openSession(page, main); await openSheet(page)
+  if (await page.locator('#newOptionsToggle').isVisible()) {
+    await page.locator('#newOptionsToggle').click(); await page.waitForTimeout(200)
+  }
   await page.locator('#workspaceSelect').selectOption({ label: WORKSPACES[0].dir })
 } })
 await shot('archive-dark', 'docs/screenshots/archive-dark.png', { ctx: () => context({ mode: 'dark' }), run: async (page) => {

@@ -7,7 +7,7 @@ import {
   languageToggleText,
   setLanguage,
   t,
-} from './i18n.js?v=33'
+} from './i18n.js?v=34'
 import {
   COLOR_MODES,
   THEME_CHANGE_EVENT,
@@ -17,8 +17,8 @@ import {
   setColorMode,
   setThemeFamily,
   toggleColorMode,
-} from './theme.js?v=33'
-import { buildAnswerBatch, hasOptions, isAnswered } from './question-answers.js?v=33'
+} from './theme.js?v=34'
+import { buildAnswerBatch, hasOptions, isAnswered } from './question-answers.js?v=34'
 
 const API = {
   bootstrap: '/api/lite/bootstrap',
@@ -2170,7 +2170,7 @@ function sessionGroups(sessions) {
 function groupBaseline(group) {
   let required = GROUP_WATERLINE
   group.sessions.forEach((session, index) => {
-    if (session.running === true && index < 50) required = Math.max(required, index + 1)
+    if ((session.running === true || Boolean(session.attention)) && index < 50) required = Math.max(required, index + 1)
   })
   return required
 }
@@ -2308,9 +2308,18 @@ function setArchivedFilter(filter) {
   if (filter !== 'hide') void loadArchivedSessions(true)
 }
 
+function attentionLabel(kind) {
+  if (kind === 'approval') return t('待审批')
+  if (kind === 'question') return t('待回答')
+  if (kind === 'blocked') return t('已阻塞')
+  return ''
+}
+
 function sessionGroupHeader(group) {
   const collapsed = state.collapsedGroups.has(group.key)
   const containsCurrent = group.sessions.some((session) => session.id === state.sessionId)
+  const row = document.createElement('div')
+  row.className = `session-group-row${containsCurrent ? ' is-current' : ''}${collapsed ? ' is-collapsed' : ''}`
   const header = document.createElement('button')
   header.type = 'button'
   header.className = `session-group-header${containsCurrent ? ' is-current' : ''}${collapsed ? ' is-collapsed' : ''}`
@@ -2333,7 +2342,23 @@ function sessionGroupHeader(group) {
   chevron.className = 'group-chevron'
   chevron.setAttribute('aria-hidden', 'true')
   header.append(icon, title, count, chevron)
-  return header
+  row.append(header)
+  if (group.key.length > 0 && !archivedOnly()) {
+    const add = document.createElement('button')
+    add.type = 'button'
+    add.className = 'group-new'
+    const label = t('在 {title} 中新建会话', { title: group.title })
+    add.setAttribute('aria-label', label)
+    add.title = label
+    add.innerHTML = '<svg class="ui-icon ui-icon-sm" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'
+    add.addEventListener('click', (event) => {
+      event.preventDefault()
+      event.stopPropagation()
+      void newSession({ workspaceId: group.key })
+    })
+    row.append(add)
+  }
+  return row
 }
 
 function groupMoreButton(group) {
@@ -2352,6 +2377,28 @@ function groupMoreButton(group) {
     else if (watermark > baseline) collapseGroupWatermark(group)
   })
   return button
+}
+
+function renderAttentionSection(sessions) {
+  const section = document.createElement('div')
+  section.className = 'attention-section'
+  const head = document.createElement('div')
+  head.className = 'attention-section-header'
+  const dot = document.createElement('span')
+  dot.className = 'attention-section-dot'
+  dot.setAttribute('aria-hidden', 'true')
+  const label = document.createElement('span')
+  label.className = 'attention-section-title'
+  label.textContent = t('需要处理')
+  const count = document.createElement('span')
+  count.className = 'group-count'
+  count.textContent = String(sessions.length)
+  head.append(dot, label, count)
+  section.append(head)
+  for (const session of sessions) {
+    section.append(sessionRow(session, { showWorkspace: true }))
+  }
+  return section
 }
 
 function renderSessionList() {
@@ -2406,6 +2453,14 @@ function renderSessionList() {
     updateListMore()
     return
   }
+  if (query.length === 0 && !archivedOnly()) {
+    const attentionRows = sessions
+      .filter((session) => typeof session.attention === 'string' && session.attention.length > 0)
+      .sort(compareSessionRows)
+    if (attentionRows.length > 0) {
+      el.sessionList.append(renderAttentionSection(attentionRows))
+    }
+  }
   if (grouped) {
     for (const group of sessionGroups(sessions)) {
       el.sessionList.append(sessionGroupHeader(group))
@@ -2427,8 +2482,9 @@ function renderSessionList() {
 
 function sessionRow(session, options = {}) {
   const archived = session.archived === true || archivedOnly()
+  const attention = typeof session.attention === 'string' && session.attention.length > 0 ? session.attention : ''
   const row = document.createElement('div')
-  row.className = `session-row${session.id === state.sessionId ? ' active' : ''}${session.pinned === true ? ' pinned' : ''}${archived ? ' archived' : ''}`
+  row.className = `session-row${session.id === state.sessionId ? ' active' : ''}${session.pinned === true ? ' pinned' : ''}${archived ? ' archived' : ''}${attention ? ' needs-attention' : ''}`
   row.dataset.id = session.id
 
   const open = document.createElement('button')
@@ -2438,7 +2494,7 @@ function sessionRow(session, options = {}) {
   open.addEventListener('click', () => openSession(session.id))
 
   const indicator = document.createElement('span')
-  indicator.className = `session-indicator${session.running ? ' running' : session.live ? ' live' : ''}`
+  indicator.className = `session-indicator${session.running ? ' running' : attention ? ' attention' : ''}`
   indicator.setAttribute('aria-hidden', 'true')
 
   const body = document.createElement('span')
@@ -2449,10 +2505,18 @@ function sessionRow(session, options = {}) {
   name.className = 'session-name'
   name.textContent = session.title
   name.title = session.title
+  titleRow.append(name)
+  if (attention) {
+    const badge = document.createElement('span')
+    badge.className = 'session-attention-badge'
+    badge.dataset.attention = attention
+    badge.textContent = attentionLabel(attention)
+    titleRow.append(badge)
+  }
   const time = document.createElement('span')
   time.className = 'session-time'
   time.textContent = relativeTime(session.updatedAt)
-  titleRow.append(name, time)
+  titleRow.append(time)
 
   const meta = document.createElement('span')
   meta.className = 'session-meta'
@@ -3413,10 +3477,12 @@ async function loadEarlier() {
   }
 }
 
-async function newSession() {
+async function newSession(override = {}) {
   try {
     const preset = el.presetBar.hidden ? undefined : el.presetSelect.value || undefined
-    let workspaceId = el.workspaceBar.hidden ? undefined : el.workspaceSelect.value || undefined
+    let workspaceId = typeof override?.workspaceId === 'string' && override.workspaceId.length > 0
+      ? override.workspaceId
+      : (el.workspaceBar.hidden ? undefined : el.workspaceSelect.value || undefined)
     let cwd
     if (workspaceId === '__custom__') {
       const value = await showDialog({

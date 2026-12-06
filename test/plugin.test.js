@@ -2043,3 +2043,48 @@ test('approval honors the 45s APPROVAL_IDLE_MS window before handing back', asyn
   assert.equal(await relay, 'unavailable')
   assert.equal(delegated, 1)
 })
+
+test('bootstrap and sessions expose attention state for approval, question, and blocked goals', async () => {
+  const s1Agent = { id: 'agent-s1', status: 'running', session: { id: 's1', snapshotEvents: () => [] } }
+  const s3Agent = { id: 'agent-s3', status: 'idle', session: { id: 's3', snapshotEvents: () => [] } }
+  const liveHints = new Map([
+    ['s1', { title: 'Needs approval', sessionListMetadata: { blank: false, lastPromptAt: 500 }, goal: { goal: { phase: 'blocked' } } }],
+    ['s3', { title: 'Blocked goal', sessionListMetadata: { blank: false, lastPromptAt: 400 }, goal: { goal: { phase: 'blocked' } } }],
+  ])
+  const h = harness({
+    agents: { get: (id) => (id === 's1' ? s1Agent : id === 's3' ? s3Agent : undefined) },
+    sessionProjections: {
+      cachedSnapshot(session) {
+        const values = liveHints.get(session?.id)
+        return values === undefined ? undefined : { values }
+      },
+    },
+  })
+
+  // Hold a blocking approval on s1 (after marking Lite active on s1).
+  await get(h, '/api/lite/session?id=s1')
+  const relay = h.dispatch('approval/request', approvalRequest(s1Agent), async () => 'unavailable')
+  await tick()
+
+  const during = await (await get(h, '/api/lite/bootstrap')).json()
+  const row1 = during.sessions.find((row) => row.id === 's1')
+  const row3 = during.sessions.find((row) => row.id === 's3')
+  assert.equal(row1.attention, 'approval')
+  assert.equal(row3.attention, 'blocked')
+
+  // Settling approval invalidates bootstrapCache and falls back to lower-priority blocked attention.
+  const pendingApproval = (await (await get(h, '/api/lite/session?id=s1')).json()).session.approval[0]
+  await post(h, '/api/lite/approval', { sessionId: 's1', id: pendingApproval.id, decision: 'allow' })
+  assert.equal(await relay, 'allowed-once')
+
+  // Projection userQuestions.active surfaces attention: 'question'.
+  liveHints.set('s3', {
+    title: 'Has question',
+    sessionListMetadata: { blank: false, lastPromptAt: 400 },
+    userQuestions: { active: [{ callId: 'c1', state: 'continued', questions: [{ id: 'q1', question: 'ok?' }] }] },
+  })
+  const after = await (await get(h, '/api/lite/bootstrap?refresh=1')).json()
+  assert.equal(after.sessions.find((row) => row.id === 's1').attention, 'blocked')
+  assert.equal(after.sessions.find((row) => row.id === 's3').attention, 'question')
+})
+

@@ -206,6 +206,10 @@ export const EN_TRANSLATIONS = Object.freeze({
   '打开会话 {title}': 'Open session {title}',
   '置顶': 'Pinned',
   '会话设置': 'Session settings',
+  '需要处理': 'Needs attention',
+  '待审批': 'Needs approval',
+  '已阻塞': 'Blocked',
+  '在 {title} 中新建会话': 'New session in {title}',
 
   // Session actions
   '重命名': 'Rename',

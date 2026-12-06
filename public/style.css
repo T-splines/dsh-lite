@@ -2490,31 +2490,51 @@ a:focus-visible {
   padding: 4px 8px 12px;
 }
 
-.session-group-header {
+.session-group-row {
   position: sticky;
   top: 0;
   z-index: 2;
   display: flex;
   align-items: center;
-  gap: 8px;
-  width: 100%;
+  gap: 2px;
   margin: 10px 0 3px;
-  padding: 7px 8px;
-  border: 1px solid transparent;
   border-radius: 10px;
   background: var(--bg-elevated);
+}
+
+.session-group-row:first-child {
+  margin-top: 1px;
+}
+
+.session-group-header {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
   color: var(--muted);
   text-align: left;
 }
 
-.session-group-header:first-child {
-  margin-top: 1px;
+.session-group-header.is-current {
+  color: var(--text-soft);
 }
 
-.session-group-header.is-current {
-  border-color: var(--active-border);
-  background: linear-gradient(100deg, var(--accent-soft), var(--bg-elevated) 82%);
-  color: var(--text-soft);
+.group-new {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--faint);
+  display: grid;
+  place-items: center;
 }
 
 .group-icon {
@@ -2542,7 +2562,7 @@ a:focus-visible {
 }
 
 .session-group-header.is-current .group-icon {
-  color: var(--accent);
+  color: var(--muted);
 }
 
 .group-title {

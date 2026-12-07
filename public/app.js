@@ -7,7 +7,7 @@ import {
   languageToggleText,
   setLanguage,
   t,
-} from './i18n.js?v=36'
+} from './i18n.js?v=37'
 import {
   COLOR_MODES,
   THEME_CHANGE_EVENT,
@@ -17,8 +17,8 @@ import {
   setColorMode,
   setThemeFamily,
   toggleColorMode,
-} from './theme.js?v=36'
-import { buildAnswerBatch, hasOptions, isAnswered } from './question-answers.js?v=36'
+} from './theme.js?v=37'
+import { buildAnswerBatch, hasOptions, isAnswered } from './question-answers.js?v=37'
 
 const API = {
   bootstrap: '/api/lite/bootstrap',
@@ -3812,7 +3812,8 @@ function renderQueue(session) {
     state.queueDraft = ''
   }
   if (state.queueEditingId !== null) state.queueExpanded = true
-  const expanded = state.queueExpanded
+  const collapsible = queued.length > 1
+  const expanded = !collapsible || state.queueExpanded
   const signature = `${queued.map((item) => `${item.id}:${item.text.length}:${item.target}:${item.steerable}:${item.editable}`).join('|')}|${state.queueEditingId}|${expanded ? '1' : '0'}`
   if (signature === state.queueSignature) {
     el.queueBar.hidden = false
@@ -3822,38 +3823,41 @@ function renderQueue(session) {
   el.queueBar.replaceChildren()
   el.queueBar.hidden = false
 
-  const summary = document.createElement('button')
-  summary.type = 'button'
-  summary.className = 'queue-summary'
-  summary.setAttribute('aria-expanded', String(expanded))
-  const count = document.createElement('span')
-  count.className = 'queue-summary-count'
-  count.textContent = queueSummaryLabel(queued)
-  const preview = document.createElement('span')
-  preview.className = 'queue-summary-preview'
-  preview.textContent = String(queued[0]?.text ?? '').replace(/\s+/g, ' ').trim()
-  const chevron = document.createElement('span')
-  chevron.className = 'queue-chevron'
-  chevron.setAttribute('aria-hidden', 'true')
-  summary.append(count, preview, chevron)
-  summary.addEventListener('click', () => {
-    state.queueExpanded = !state.queueExpanded
-    if (!state.queueExpanded) {
-      state.queueEditingId = null
-      state.queueDraft = ''
-    }
-    state.queueSignature = ''
-    renderQueue(state.session)
-  })
-  el.queueBar.append(summary)
+  if (collapsible) {
+    const summary = document.createElement('button')
+    summary.type = 'button'
+    summary.className = 'queue-summary'
+    summary.setAttribute('aria-expanded', String(expanded))
+    const count = document.createElement('span')
+    count.className = 'queue-summary-count'
+    count.textContent = queueSummaryLabel(queued)
+    const preview = document.createElement('span')
+    preview.className = 'queue-summary-preview'
+    preview.textContent = String(queued[0]?.text ?? '').replace(/\s+/g, ' ').trim()
+    const chevron = document.createElement('span')
+    chevron.className = 'queue-chevron'
+    chevron.setAttribute('aria-hidden', 'true')
+    summary.append(count, preview, chevron)
+    summary.addEventListener('click', () => {
+      state.queueExpanded = !state.queueExpanded
+      if (!state.queueExpanded) {
+        state.queueEditingId = null
+        state.queueDraft = ''
+      }
+      state.queueSignature = ''
+      renderQueue(state.session)
+    })
+    el.queueBar.append(summary)
+    if (!expanded) return
+  }
 
-  if (!expanded) return
-  const list = document.createElement('div')
-  list.className = 'queue-list'
+  const container = collapsible ? document.createElement('div') : el.queueBar
+  if (collapsible) container.className = 'queue-list'
   for (const item of queued) {
+    const isEditing = state.queueEditingId === item.id
     const row = document.createElement('div')
-    row.className = `queue-item${state.queueEditingId === item.id ? ' editing' : ''}`
-    if (state.queueEditingId === item.id) {
+    row.className = `queue-item${isEditing ? ' editing' : ''}${!collapsible ? ' is-single' : ''}`
+    if (isEditing) {
       const input = document.createElement('textarea')
       input.rows = 2
       input.value = state.queueDraft
@@ -3877,6 +3881,11 @@ function renderQueue(session) {
       badge.className = 'queue-badge'
       badge.dataset.target = item.target === 'next-step' ? 'next-step' : 'next-turn'
       badge.textContent = item.target === 'next-step' ? t('插话') : t('排队')
+      const text = document.createElement('div')
+      text.className = 'queue-text'
+      text.textContent = item.text
+      text.title = item.text
+      text.addEventListener('click', () => row.classList.toggle('is-expanded'))
       const actions = document.createElement('div')
       actions.className = 'queue-actions'
       if (item.steerable) actions.append(queueButton(t('插话'), () => void queueAction(item, 'steer')))
@@ -3892,14 +3901,11 @@ function renderQueue(session) {
         }))
       }
       actions.append(queueButton(t('删除'), () => void queueAction(item, 'remove')))
-      const text = document.createElement('div')
-      text.className = 'queue-text'
-      text.textContent = item.text
-      row.append(badge, actions, text)
+      row.append(badge, text, actions)
     }
-    list.append(row)
+    container.append(row)
   }
-  el.queueBar.append(list)
+  if (collapsible) el.queueBar.append(container)
 }
 
 async function queueAction(item, action, text) {

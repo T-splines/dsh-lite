@@ -10,8 +10,8 @@
   <link rel="manifest" href="/lite/manifest.webmanifest">
   <link rel="icon" href="/lite/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/lite/icon-192.png">
-  <link rel="stylesheet" href="/lite/style.css?v=36">
-  <link rel="stylesheet" href="/lite/theme.css?v=36">
+  <link rel="stylesheet" href="/lite/style.css?v=37">
+  <link rel="stylesheet" href="/lite/theme.css?v=37">
 </head>
 <body>
   <div id="app">
@@ -20,9 +20,9 @@
       <button id="titleTrigger" class="title-block title-trigger" type="button" aria-expanded="false" aria-controls="titlePopover" aria-label="查看完整标题" data-i18n-aria-label="查看完整标题">
         <span class="title-row">
           <span id="sessionTitle" class="session-title">DSH Lite</span>
+          <span id="sessionSubtitle" class="session-subtitle" data-i18n="连接中…">连接中…</span>
           <span class="title-chevron" aria-hidden="true"></span>
         </span>
-        <span id="sessionSubtitle" class="session-subtitle" data-i18n="连接中…">连接中…</span>
       </button>
       <div class="topbar-actions">
         <button id="planChip" class="plan-chip" type="button" hidden>Plan</button>
@@ -47,11 +47,11 @@
           <span id="goalSummary" class="goal-summary"></span>
           <span class="goal-chevron" aria-hidden="true"></span>
         </button>
-      </div>
-      <div class="goal-actions">
-        <button id="goalPause" class="goal-action" type="button" data-i18n="暂停">暂停</button>
-        <button id="goalEdit" class="goal-action" type="button" data-i18n="编辑">编辑</button>
-        <button id="goalDelete" class="goal-action" type="button" data-i18n="删除">删除</button>
+        <div class="goal-actions">
+          <button id="goalPause" class="goal-action" type="button" data-i18n="暂停">暂停</button>
+          <button id="goalEdit" class="goal-action" type="button" data-i18n="编辑">编辑</button>
+          <button id="goalDelete" class="goal-action" type="button" data-i18n="删除">删除</button>
+        </div>
       </div>
       <div id="goalEditor" class="goal-editor" hidden>
         <textarea id="goalInput" rows="3" placeholder="输入目标" data-i18n-placeholder="输入目标"></textarea>
@@ -223,6 +223,6 @@
     </div>
   </div>
 
-  <script type="module" src="/lite/app.js?v=36"></script>
+  <script type="module" src="/lite/app.js?v=37"></script>
 </body>
 </html>

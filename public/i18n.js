@@ -282,6 +282,17 @@ export const EN_TRANSLATIONS = Object.freeze({
   // Goal deletion
   '删除目标': 'Delete goal',
   '删除后当前目标会从会话中移除。': 'The current goal will be removed from the session.',
+
+  // Progressive disclosure: title peek, queue summary, activity trail
+  '查看完整标题': 'View full title',
+  '会话详情': 'Session details',
+  '排队': 'Queued',
+  '队列 · {steered} 插话 · {queued} 排队': 'Queue · {steered} steer · {queued} queued',
+  '队列 · {count} 插话': 'Queue · {count} steer',
+  '队列 · {count} 排队': 'Queue · {count} queued',
+  '查看运行步骤': 'View activity steps',
+  '加载运行步骤…': 'Loading steps…',
+  '暂无工具调用步骤': 'No tool steps yet',
 })
 
 const STORAGE_KEY = 'dsh-lite:lang'

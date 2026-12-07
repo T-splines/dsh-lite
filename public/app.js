@@ -7,7 +7,7 @@ import {
   languageToggleText,
   setLanguage,
   t,
-} from './i18n.js?v=35'
+} from './i18n.js?v=36'
 import {
   COLOR_MODES,
   THEME_CHANGE_EVENT,
@@ -17,12 +17,13 @@ import {
   setColorMode,
   setThemeFamily,
   toggleColorMode,
-} from './theme.js?v=35'
-import { buildAnswerBatch, hasOptions, isAnswered } from './question-answers.js?v=35'
+} from './theme.js?v=36'
+import { buildAnswerBatch, hasOptions, isAnswered } from './question-answers.js?v=36'
 
 const API = {
   bootstrap: '/api/lite/bootstrap',
   session: '/api/lite/session',
+  activity: '/api/lite/activity',
   insights: '/api/lite/insights',
   history: '/api/lite/history',
   queue: '/api/lite/queue',
@@ -88,6 +89,13 @@ const state = {
   queueEditingId: null,
   queueDraft: '',
   queueSignature: '',
+  queueExpanded: false,
+  titlePopoverOpen: false,
+  activityTrailOpen: false,
+  activityTrailSteps: [],
+  activityTrailLoading: false,
+  activityTrailToken: 0,
+  activityTrailSignature: '',
   commands: null,
   commandsSessionId: null,
   commandsAt: 0,
@@ -150,11 +158,18 @@ class ApiError extends Error {
 const el = {
   title: document.getElementById('sessionTitle'),
   subtitle: document.getElementById('sessionSubtitle'),
+  titleTrigger: document.getElementById('titleTrigger'),
+  titlePopover: document.getElementById('titlePopover'),
+  titlePopoverTitle: document.getElementById('titlePopoverTitle'),
+  titlePopoverPath: document.getElementById('titlePopoverPath'),
+  titlePopoverMeta: document.getElementById('titlePopoverMeta'),
   messages: document.getElementById('messages'),
   empty: document.getElementById('emptyState'),
   emptyText: document.getElementById('emptyText'),
   runningBar: document.getElementById('runningBar'),
+  runningToggle: document.getElementById('runningToggle'),
   runningText: document.getElementById('runningText'),
+  activityTrail: document.getElementById('activityTrail'),
   waitingBar: document.getElementById('waitingBar'),
   stop: document.getElementById('stopButton'),
   prompt: document.getElementById('promptInput'),
@@ -876,6 +891,7 @@ function findSession(id) {
 function openSession(id) {
   if (typeof id !== 'string' || id.length === 0) return
   saveCurrentDraft()
+  closeTitlePopover()
   state.sessionId = id
   saveSessionId(id)
   state.session = null
@@ -889,6 +905,8 @@ function openSession(id) {
   state.queueEditingId = null
   state.queueDraft = ''
   state.queueSignature = ''
+  state.queueExpanded = false
+  resetActivityTrail()
   state.commands = null
   state.commandsSessionId = null
   state.goalEditing = false
@@ -1061,9 +1079,164 @@ function sessionDisplayTitle(session) {
   return session?.title || ''
 }
 
+function updateTitlePopover(source) {
+  if (el.titlePopover === null) return
+  const title = el.title.textContent || 'DSH Lite'
+  el.titlePopoverTitle.textContent = title
+  const cwd = typeof source?.cwd === 'string' ? source.cwd : ''
+  el.titlePopoverPath.textContent = cwd
+  el.titlePopoverPath.hidden = cwd.length === 0
+  const metaParts = []
+  const ws = source ? sessionWorkspace(source) : null
+  if (ws?.title && ws.title !== basenameOf(cwd)) metaParts.push(ws.title)
+  if (source !== null && source !== undefined) {
+    metaParts.push(source.archived ? t('已归档') : source.running ? t('运行中') : source.live ? t('空闲') : t('冷会话'))
+  }
+  el.titlePopoverMeta.textContent = metaParts.join(' · ')
+  el.titlePopoverMeta.hidden = metaParts.length === 0
+}
+
+function openTitlePopover() {
+  if (state.sessionId === null || state.titlePopoverOpen) return
+  updateTitlePopover(state.session ?? findSession(state.sessionId))
+  state.titlePopoverOpen = true
+  el.titlePopover.hidden = false
+  el.titleTrigger.setAttribute('aria-expanded', 'true')
+}
+
+function closeTitlePopover() {
+  if (!state.titlePopoverOpen) return
+  state.titlePopoverOpen = false
+  el.titlePopover.hidden = true
+  el.titleTrigger.setAttribute('aria-expanded', 'false')
+}
+
+function toggleTitlePopover() {
+  if (state.titlePopoverOpen) closeTitlePopover()
+  else openTitlePopover()
+}
+
+function activitySignature(activity) {
+  if (activity === null || typeof activity !== 'object') return ''
+  return [activity.kind ?? '', activity.name ?? '', activity.target ?? '', activity.count ?? '', activity.startedAt ?? ''].join('|')
+}
+
+function formatStepDuration(step) {
+  if (typeof step.ms === 'number' && Number.isFinite(step.ms)) {
+    if (step.ms < 1000) return `${Math.max(0, Math.round(step.ms))}ms`
+    return `${(step.ms / 1000).toFixed(1)}s`
+  }
+  if (step.done !== true && typeof step.startedAt === 'number') return formatElapsed(step.startedAt)
+  return ''
+}
+
+function resetActivityTrail() {
+  state.activityTrailOpen = false
+  state.activityTrailSteps = []
+  state.activityTrailLoading = false
+  state.activityTrailToken += 1
+  state.activityTrailSignature = ''
+  el.runningBar.classList.remove('expanded')
+  el.runningToggle.setAttribute('aria-expanded', 'false')
+  el.activityTrail.hidden = true
+  el.activityTrail.replaceChildren()
+}
+
+function renderActivityTrail() {
+  if (!state.activityTrailOpen) {
+    el.activityTrail.hidden = true
+    return
+  }
+  el.activityTrail.hidden = false
+  el.activityTrail.replaceChildren()
+  if (state.activityTrailLoading && state.activityTrailSteps.length === 0) {
+    const loading = document.createElement('div')
+    loading.className = 'activity-trail-empty'
+    loading.textContent = t('加载运行步骤…')
+    el.activityTrail.append(loading)
+    return
+  }
+  if (state.activityTrailSteps.length === 0) {
+    const empty = document.createElement('div')
+    empty.className = 'activity-trail-empty'
+    empty.textContent = t('暂无工具调用步骤')
+    el.activityTrail.append(empty)
+    return
+  }
+  for (const step of state.activityTrailSteps) {
+    const row = document.createElement('div')
+    row.className = 'activity-step'
+    const dot = document.createElement('span')
+    dot.className = `activity-step-dot${step.done === true ? '' : ' is-running'}`
+    dot.setAttribute('aria-hidden', 'true')
+    const name = document.createElement('span')
+    name.className = 'activity-step-name'
+    name.textContent = step.name || 'tool'
+    row.append(dot, name)
+    if (typeof step.target === 'string' && step.target.length > 0) {
+      const target = document.createElement('span')
+      target.className = 'activity-step-target'
+      target.textContent = step.target
+      target.title = step.target
+      row.append(target)
+    }
+    const duration = formatStepDuration(step)
+    if (duration.length > 0) {
+      const ms = document.createElement('span')
+      ms.className = 'activity-step-ms'
+      ms.textContent = duration
+      row.append(ms)
+    }
+    el.activityTrail.append(row)
+  }
+}
+
+async function loadActivityTrail(showLoading = false) {
+  const id = state.sessionId
+  if (id === null || !state.activityTrailOpen) return
+  const token = ++state.activityTrailToken
+  if (showLoading) {
+    state.activityTrailLoading = true
+    renderActivityTrail()
+  }
+  try {
+    const data = await api(`${API.activity}?id=${encodeURIComponent(id)}`)
+    if (token !== state.activityTrailToken || id !== state.sessionId || !state.activityTrailOpen) return
+    state.activityTrailLoading = false
+    if (data.running !== true) {
+      resetActivityTrail()
+      return
+    }
+    state.activityTrailSteps = Array.isArray(data.steps) ? data.steps : []
+    renderActivityTrail()
+  } catch {
+    if (token !== state.activityTrailToken) return
+    state.activityTrailLoading = false
+    renderActivityTrail()
+  }
+}
+
+function toggleActivityTrail() {
+  if (state.session?.running !== true) return
+  state.activityTrailOpen = !state.activityTrailOpen
+  el.runningBar.classList.toggle('expanded', state.activityTrailOpen)
+  el.runningToggle.setAttribute('aria-expanded', String(state.activityTrailOpen))
+  if (state.activityTrailOpen) {
+    state.activityTrailSignature = activitySignature(state.session?.activity)
+    renderActivityTrail()
+    void loadActivityTrail(true)
+  } else {
+    state.activityTrailToken += 1
+    el.activityTrail.hidden = true
+  }
+}
+
 function renderHeader(row) {
   el.title.textContent = sessionDisplayTitle(row) || 'DSH Lite'
+  el.titleTrigger.dataset.idle = row === null || row === undefined ? 'true' : 'false'
   setSubtitle(row?.cwd, row?.running, row?.live, row?.archived)
+  updateTitlePopover(row)
+  resetActivityTrail()
   el.goalBar.hidden = true
   el.goalBar.classList.remove('expanded')
   el.goalToggle.setAttribute('aria-expanded', 'false')
@@ -1078,7 +1251,9 @@ function renderHeader(row) {
 }
 
 function renderIdle() {
+  closeTitlePopover()
   el.title.textContent = 'DSH Lite'
+  el.titleTrigger.dataset.idle = 'true'
   el.subtitle.textContent = t('选择或新建一个会话')
   el.subtitle.dataset.state = 'idle'
   el.contextMeter.hidden = true
@@ -1086,6 +1261,7 @@ function renderIdle() {
   el.goalBar.hidden = true
   el.queueBar.hidden = true
   el.runningBar.hidden = true
+  resetActivityTrail()
   el.waitingBar.hidden = true
   el.historyBar.hidden = true
   hideQuestionCard()
@@ -1107,6 +1283,7 @@ function renderEmpty(text) {
   el.emptyText.textContent = text
   el.messages.replaceChildren()
   el.runningBar.hidden = true
+  resetActivityTrail()
   el.waitingBar.hidden = true
   el.historyBar.hidden = true
   el.queueBar.hidden = true
@@ -1150,7 +1327,9 @@ function renderSession() {
   const row = findSession(session.id) || session
   const emptyBlank = row?.blank === true && (!Array.isArray(session.messages) || session.messages.length === 0)
   el.title.textContent = emptyBlank ? t('新会话') : (session.title || sessionDisplayTitle(row) || t('会话'))
+  el.titleTrigger.dataset.idle = 'false'
   setSubtitle(session.cwd, session.running, session.live, session.archived)
+  updateTitlePopover(session)
   renderContext(session.context)
   renderPlan(session.plan)
   renderGoal(session)
@@ -1183,6 +1362,15 @@ function renderSession() {
   const runningLabel = activityText(session)
   el.runningText.textContent = runningLabel
   el.runningText.title = runningLabel
+  if (!session.running) {
+    if (state.activityTrailOpen || state.activityTrailSteps.length > 0) resetActivityTrail()
+  } else if (state.activityTrailOpen) {
+    const nextSig = activitySignature(session.activity)
+    if (nextSig !== state.activityTrailSignature) {
+      state.activityTrailSignature = nextSig
+      void loadActivityTrail(false)
+    }
+  }
   el.waitingBar.hidden = !session.waiting ||
     hasHeldApproval(session) ||
     (session.live === true && hasAnswerableQuestions(session))
@@ -2830,6 +3018,7 @@ async function renameSession(session) {
     if (state.session?.id === session.id) {
       state.session.title = accepted
       el.title.textContent = accepted
+      updateTitlePopover(state.session)
     }
     if (state.bootstrap !== null) cacheBootstrap(state.bootstrap)
     renderSessionList()
@@ -3005,6 +3194,7 @@ function clearSession() {
     clearTimeout(state.timer)
     state.timer = null
   }
+  closeTitlePopover()
   state.sessionId = null
   state.session = null
   state.sessionCursor = null
@@ -3015,6 +3205,8 @@ function clearSession() {
   state.queueEditingId = null
   state.queueDraft = ''
   state.queueSignature = ''
+  state.queueExpanded = false
+  resetActivityTrail()
   state.commands = null
   state.commandsSessionId = null
   state.messageSignature = ''
@@ -3592,20 +3784,72 @@ function queueButton(label, action) {
   return button
 }
 
+function queueSummaryLabel(queued) {
+  let steered = 0
+  let turn = 0
+  for (const item of queued) {
+    if (item.target === 'next-step') steered += 1
+    else turn += 1
+  }
+  if (steered > 0 && turn > 0) return t('队列 · {steered} 插话 · {queued} 排队', { steered, queued: turn })
+  if (steered > 0) return t('队列 · {count} 插话', { count: steered })
+  return t('队列 · {count} 排队', { count: turn })
+}
+
 function renderQueue(session) {
   const queued = Array.isArray(session.queued) ? session.queued : []
+  if (queued.length === 0) {
+    state.queueEditingId = null
+    state.queueDraft = ''
+    state.queueExpanded = false
+    state.queueSignature = ''
+    el.queueBar.replaceChildren()
+    el.queueBar.hidden = true
+    return
+  }
   if (state.queueEditingId !== null && !queued.some((item) => item.id === state.queueEditingId)) {
     state.queueEditingId = null
     state.queueDraft = ''
   }
-  const signature = `${queued.map((item) => `${item.id}:${item.text.length}:${item.target}:${item.steerable}:${item.editable}`).join('|')}|${state.queueEditingId}`
+  if (state.queueEditingId !== null) state.queueExpanded = true
+  const expanded = state.queueExpanded
+  const signature = `${queued.map((item) => `${item.id}:${item.text.length}:${item.target}:${item.steerable}:${item.editable}`).join('|')}|${state.queueEditingId}|${expanded ? '1' : '0'}`
   if (signature === state.queueSignature) {
-    el.queueBar.hidden = queued.length === 0
+    el.queueBar.hidden = false
     return
   }
   state.queueSignature = signature
   el.queueBar.replaceChildren()
-  el.queueBar.hidden = queued.length === 0
+  el.queueBar.hidden = false
+
+  const summary = document.createElement('button')
+  summary.type = 'button'
+  summary.className = 'queue-summary'
+  summary.setAttribute('aria-expanded', String(expanded))
+  const count = document.createElement('span')
+  count.className = 'queue-summary-count'
+  count.textContent = queueSummaryLabel(queued)
+  const preview = document.createElement('span')
+  preview.className = 'queue-summary-preview'
+  preview.textContent = String(queued[0]?.text ?? '').replace(/\s+/g, ' ').trim()
+  const chevron = document.createElement('span')
+  chevron.className = 'queue-chevron'
+  chevron.setAttribute('aria-hidden', 'true')
+  summary.append(count, preview, chevron)
+  summary.addEventListener('click', () => {
+    state.queueExpanded = !state.queueExpanded
+    if (!state.queueExpanded) {
+      state.queueEditingId = null
+      state.queueDraft = ''
+    }
+    state.queueSignature = ''
+    renderQueue(state.session)
+  })
+  el.queueBar.append(summary)
+
+  if (!expanded) return
+  const list = document.createElement('div')
+  list.className = 'queue-list'
   for (const item of queued) {
     const row = document.createElement('div')
     row.className = `queue-item${state.queueEditingId === item.id ? ' editing' : ''}`
@@ -3629,9 +3873,10 @@ function renderQueue(session) {
       )
       row.append(input, actions)
     } else {
-      const text = document.createElement('div')
-      text.className = 'queue-text'
-      text.textContent = item.text
+      const badge = document.createElement('span')
+      badge.className = 'queue-badge'
+      badge.dataset.target = item.target === 'next-step' ? 'next-step' : 'next-turn'
+      badge.textContent = item.target === 'next-step' ? t('插话') : t('排队')
       const actions = document.createElement('div')
       actions.className = 'queue-actions'
       if (item.steerable) actions.append(queueButton(t('插话'), () => void queueAction(item, 'steer')))
@@ -3639,6 +3884,7 @@ function renderQueue(session) {
         actions.append(queueButton(t('编辑'), () => {
           state.queueEditingId = item.id
           state.queueDraft = item.text
+          state.queueExpanded = true
           state.queueSignature = ''
           renderQueue(state.session)
           const editor = el.queueBar.querySelector('.queue-item.editing textarea')
@@ -3646,10 +3892,14 @@ function renderQueue(session) {
         }))
       }
       actions.append(queueButton(t('删除'), () => void queueAction(item, 'remove')))
-      row.append(text, actions)
+      const text = document.createElement('div')
+      text.className = 'queue-text'
+      text.textContent = item.text
+      row.append(badge, actions, text)
     }
-    el.queueBar.append(row)
+    list.append(row)
   }
+  el.queueBar.append(list)
 }
 
 async function queueAction(item, action, text) {
@@ -3710,6 +3960,8 @@ async function exitPlanMode() {
 function startGoalEdit() {
   const goal = state.session?.goal
   if (!goal) return
+  el.goalBar.classList.add('expanded')
+  el.goalToggle.setAttribute('aria-expanded', 'true')
   state.goalEditing = true
   el.goalInput.value = goal.objective
   el.goalEditor.hidden = false
@@ -3738,10 +3990,15 @@ let sheetClosedByUser = false
 let sheetOpenedByDefault = false
 
 function openSheet() {
+  closeTitlePopover()
   el.sheet.hidden = false
   document.body.classList.add('sheet-open')
   renderSessionList()
   if (archivedVisible()) void loadArchivedSessions()
+  requestAnimationFrame(() => {
+    const active = el.sessionList.querySelector('.session-row.active')
+    active?.scrollIntoView({ block: 'nearest' })
+  })
 }
 
 function closeSheet(byUser = false) {
@@ -3798,11 +4055,16 @@ function relativeTime(value) {
 
 function wireEvents() {
   el.sessionsButton.addEventListener('click', openSheet)
+  el.titleTrigger.addEventListener('click', (event) => {
+    event.stopPropagation()
+    toggleTitlePopover()
+  })
   el.refreshButton.addEventListener('click', () => {
     void loadBootstrap(true)
     if (state.sessionId !== null) void loadSession()
   })
   el.send.addEventListener('click', () => void sendPrompt())
+  el.runningToggle.addEventListener('click', toggleActivityTrail)
   el.stop.addEventListener('click', () => void stopTurn())
   el.newSessionButton.addEventListener('click', () => void newSession())
   el.newOptionsToggle?.addEventListener('click', () => {
@@ -3845,6 +4107,9 @@ function wireEvents() {
     button.addEventListener('click', () => setArchivedFilter(button.dataset.viewArchived))
   }
   document.addEventListener('pointerdown', (event) => {
+    if (state.titlePopoverOpen
+      && !el.titlePopover.contains(event.target)
+      && !el.titleTrigger.contains(event.target)) closeTitlePopover()
     if (state.viewMenuOpen
       && !el.viewMenu.contains(event.target)
       && !el.viewMenuButton.contains(event.target)) closeViewMenu()
@@ -3854,6 +4119,10 @@ function wireEvents() {
   })
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return
+    if (state.titlePopoverOpen) {
+      closeTitlePopover()
+      el.titleTrigger.focus()
+    }
     if (state.viewMenuOpen) {
       closeViewMenu()
       el.viewMenuButton.focus()

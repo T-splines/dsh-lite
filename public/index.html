@@ -10,37 +10,48 @@
   <link rel="manifest" href="/lite/manifest.webmanifest">
   <link rel="icon" href="/lite/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/lite/icon-192.png">
-  <link rel="stylesheet" href="/lite/style.css?v=35">
-  <link rel="stylesheet" href="/lite/theme.css?v=35">
+  <link rel="stylesheet" href="/lite/style.css?v=36">
+  <link rel="stylesheet" href="/lite/theme.css?v=36">
 </head>
 <body>
   <div id="app">
     <header class="topbar">
       <button id="sessionsButton" class="icon-button" type="button" aria-label="会话列表" data-i18n-aria-label="会话列表"><svg class="ui-icon" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.75" y="3.5" width="14.5" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7.5 3.5v13" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
-      <div class="title-block">
-        <div id="sessionTitle" class="session-title">DSH Lite</div>
-        <div id="sessionSubtitle" class="session-subtitle" data-i18n="连接中…">连接中…</div>
-      </div>
+      <button id="titleTrigger" class="title-block title-trigger" type="button" aria-expanded="false" aria-controls="titlePopover" aria-label="查看完整标题" data-i18n-aria-label="查看完整标题">
+        <span class="title-row">
+          <span id="sessionTitle" class="session-title">DSH Lite</span>
+          <span class="title-chevron" aria-hidden="true"></span>
+        </span>
+        <span id="sessionSubtitle" class="session-subtitle" data-i18n="连接中…">连接中…</span>
+      </button>
       <div class="topbar-actions">
         <button id="planChip" class="plan-chip" type="button" hidden>Plan</button>
         <button id="contextMeter" class="context-meter" type="button" hidden></button>
         <button id="fullPageHeaderButton" class="full-page-chip" type="button" aria-label="打开完整页面（打开当前会话）" data-i18n-aria-label="打开完整页面（打开当前会话）" title="打开完整页面（打开当前会话）" data-i18n-title="打开完整页面（打开当前会话）"><svg class="ui-icon ui-icon-sm" viewBox="0 0 20 20" aria-hidden="true"><path d="M11 3.5h5.5V9M16.2 3.8 9.5 10.5" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.5 12v3a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5h3" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="full-page-label" data-i18n="完整版">完整版</span></button>
         <button id="refreshButton" class="icon-button" type="button" aria-label="刷新" data-i18n-aria-label="刷新"><svg class="ui-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M15.8 10a5.8 5.8 0 1 1-1.5-3.9" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/><path d="M15.8 3.8v3.1h-3.1" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </div>
+      <div id="titlePopover" class="title-popover" role="region" aria-label="会话详情" data-i18n-aria-label="会话详情" hidden>
+        <div id="titlePopoverTitle" class="title-popover-title"></div>
+        <div id="titlePopoverPath" class="title-popover-path" hidden></div>
+        <div id="titlePopoverMeta" class="title-popover-meta" hidden></div>
+      </div>
     </header>
 
     <div id="goalBar" class="goal-bar" hidden>
       <div class="goal-line">
         <button id="goalToggle" class="goal-toggle" type="button" aria-expanded="false">
-          <span class="goal-label" data-i18n="目标">目标</span>
-          <span id="goalPhase" class="goal-phase" hidden></span>
+          <span class="goal-head-inline">
+            <span class="goal-label" data-i18n="目标">目标</span>
+            <span id="goalPhase" class="goal-phase" hidden></span>
+          </span>
           <span id="goalSummary" class="goal-summary"></span>
+          <span class="goal-chevron" aria-hidden="true"></span>
         </button>
-        <div class="goal-actions">
-          <button id="goalPause" class="goal-action" type="button" data-i18n="暂停">暂停</button>
-          <button id="goalEdit" class="goal-action" type="button" data-i18n="编辑">编辑</button>
-          <button id="goalDelete" class="goal-action" type="button" data-i18n="删除">删除</button>
-        </div>
+      </div>
+      <div class="goal-actions">
+        <button id="goalPause" class="goal-action" type="button" data-i18n="暂停">暂停</button>
+        <button id="goalEdit" class="goal-action" type="button" data-i18n="编辑">编辑</button>
+        <button id="goalDelete" class="goal-action" type="button" data-i18n="删除">删除</button>
       </div>
       <div id="goalEditor" class="goal-editor" hidden>
         <textarea id="goalInput" rows="3" placeholder="输入目标" data-i18n-placeholder="输入目标"></textarea>
@@ -69,9 +80,15 @@
         <a href="/" target="_blank" rel="noopener noreferrer" data-i18n="完整页面">完整页面</a><span data-i18n="处理。">处理。</span>
       </div>
       <div id="runningBar" class="running-bar" hidden>
-        <span class="spinner" aria-hidden="true"></span>
-        <span id="runningText" data-i18n="运行中…">运行中…</span>
-        <button id="stopButton" class="text-button" type="button" data-i18n="停止">停止</button>
+        <div class="running-row">
+          <button id="runningToggle" class="running-toggle" type="button" aria-expanded="false" aria-controls="activityTrail" aria-label="查看运行步骤" data-i18n-aria-label="查看运行步骤">
+            <span class="spinner" aria-hidden="true"></span>
+            <span id="runningText" data-i18n="运行中…">运行中…</span>
+            <span class="running-chevron" aria-hidden="true"></span>
+          </button>
+          <button id="stopButton" class="text-button" type="button" data-i18n="停止">停止</button>
+        </div>
+        <div id="activityTrail" class="activity-trail" hidden></div>
       </div>
       <div id="scrollBottomWrap" class="scroll-bottom-wrap" hidden>
         <button id="scrollBottom" class="scroll-bottom" type="button" aria-label="回到最新" data-i18n-aria-label="回到最新"><span aria-hidden="true">↓</span> <span data-i18n="最新">最新</span></button>
@@ -206,6 +223,6 @@
     </div>
   </div>
 
-  <script type="module" src="/lite/app.js?v=35"></script>
+  <script type="module" src="/lite/app.js?v=36"></script>
 </body>
 </html>

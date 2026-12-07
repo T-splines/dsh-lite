@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-## 0.8.0 — 2026-12-08
+## 0.7.1 — 2026-12-08
 
 ### Added
 
@@ -11,7 +11,7 @@
 
 ### Changed
 
-- **移动端纵向空间渐进式披露重构**：针对手机端对话阅读区被周边控件挤压的问题，全面收紧移动端顶栏与输入胶囊高度（`<640px` 完整版切换按钮自动收敛为纯图标、待发图片缩略图收紧至 `52px`）；目标栏（`#goalBar`）默认折叠为紧凑单行（约 `32px`），操作按钮（暂停/继续/结束等）隐藏至展开后呈现；待发送/插话队列（`#queueBar`）默认折叠为单行摘要条（`队列 · N 插话 · M 排队 · 首条预览 ⌄`），展开后以 `插话` / `排队` 徽标清晰区分并保留编辑/取消/插队操作（编辑期间保持展开）；同步适配 `claude` / `codex` / `mac` 三套主题家族的深浅色模式，PWA 静态壳层版本升至 `v36`。/ Refactored mobile vertical space around progressive disclosure: tighter mobile topbar (icon-only full-page chip below `640px`) and composer (`52px` image chips), single-line collapsed goal bar hiding actions until expanded, collapsible queue summary bar with steered/queued badges (`插话` / `排队`), full light/dark styling across all three theme families, and PWA shell bumped to `v36`.
+- **移动端与桌面端顶栏、目标栏、队列栏布局精修**：将主界面顶栏会话标题与工作区/状态合并为单行（桌面端完整展开、移动端紧凑省略，点击即可展开完整标题浮层）；目标栏（`#goalBar`）改为左右分栏布局（左侧标签与目标内容、右侧操作按钮，不再在下方单独占一整行——桌面端同行常驻操作按钮，移动端默认折叠为单行摘要、展开后左右分栏呈现）；待发送/插话队列（`#queueBar`）改为**仅 1 条时直接单行展示并保留操作按钮**（点击文本可展开多行），2 条及以上才折叠为单行摘要条；同步收紧移动端输入胶囊与 `52px` 图片缩略图，适配 `claude` / `codex` / `mac` 三套主题家族深浅色模式，PWA 静态壳层版本升至 `v37`。/ Refined topbar, goal bar, and queue layouts across mobile and desktop: merged session title and workspace/status onto one clean topbar row, converted `#goalBar` to a left-content / right-actions split (always inline on desktop; collapsed single-line on mobile expanding into left/right split with zero wasted button row), rendered single-item `#queueBar` directly inline without collapsing (collapsing into a summary toggle only for 2+ items), tightened mobile composer & `52px` image chips, and bumped PWA shell to `v37`.
 
 ### Fixed
 

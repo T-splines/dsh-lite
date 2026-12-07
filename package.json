@@ -1,6 +1,6 @@
 {
   "name": "dsh-lite",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "低流量、高专注的 DeepSeek Harness Web/PWA 界面：前端静态壳一次缓存不消耗持续流量，过滤冗杂工程噪声、聚焦对话与决策本身，适配手机/平板/桌面全端与 WireGuard 远程访问。Low-traffic, high-focus Web/PWA surface for DeepSeek Harness.",
   "type": "module",
   "main": "lib/index.js",

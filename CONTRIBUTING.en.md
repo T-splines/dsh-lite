@@ -31,11 +31,11 @@ The version describes a **public release**, not a commit count. Bump only when r
 
 | Level | Use for | Examples in this repo |
 |:--|:--|:--|
-| patch `0.0.1` | bug fixes, incremental iteration, UI polish, docs-only | drawer grouped by Workspace, view menu, responsive pass |
-| minor `0.1.0` | a new capability area / subsystem: new module, new API route, new card type | theme layer, approval card, image input, completion awareness |
+| patch `0.0.1` | bug fixes, incremental iteration, UI/UX polish, helper query routes for existing controls, docs-only | drawer grouped by Workspace, view menu, responsive pass, mobile progressive disclosure, title peek, on-demand activity trail |
+| minor `0.1.0` | a genuinely new capability area / subsystem: new module, API route backing a new capability, new card type | theme layer, approval card, image input, completion awareness, desktop two-pane redesign |
 | major | breaking changes: routes, config, DSH compatibility range | — |
 
-Rule of thumb: **incremental change is a patch even if it is hundreds of lines**; minor is reserved for "the user can now do a new kind of thing". Two minors in one evening almost always mean the level was chosen wrong.
+Rule of thumb: **incremental change is a patch even if it is hundreds of lines or adds a helper query route**; minor is reserved for "the user can now do a new kind of thing". Two minors in one evening or short succession almost always mean the level was chosen wrong.
 
 ## Release process
 

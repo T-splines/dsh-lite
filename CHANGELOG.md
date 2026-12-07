@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+## 0.8.0 — 2026-12-08
+
+### Added
+
+- **主顶栏完整标题速览浮层**：点击主界面顶栏会话标题（`#titleTrigger`）即可展开轻量气泡浮层（`#titlePopover`），完整展示未截断的会话标题、工作区路径与当前状态，点击空白处、再次点击标题或按 `Esc` 立即收起（刻意不加复制按钮，保持轻量）；打开左侧会话抽屉时自动将当前选中会话滚动至可视区（`scrollIntoView`）。/ Added a lightweight topbar title popover (`#titleTrigger` → `#titlePopover`) to peek at the full unbroken session title, workspace path, and status without cluttering the header, plus automatic `scrollIntoView` for the active session row when opening the sidebar drawer.
+- **按需展开的实时运行步骤轨迹（`GET /api/lite/activity`）**：常规 1.5 秒 `/api/lite/session` 轮询保持零额外流量开销；新增纯内存接口 `/api/lite/activity?id=...` 返回最近最多 15 条按时间排列的精简工具步骤（单条目标 ≤ 80 字符，不含完整参数与原始输出）。点击运行中状态条左侧（`#runningToggle`，与右侧停止按钮分离）即可在下方展开实时步骤抽屉（`#activityTrail`），展开期间随活动签名变化自动刷新，回合结束或切换会话时自动收起清空。/ Added an on-demand in-memory `/api/lite/activity?id=...` endpoint (zero extra bytes on normal 1.5s polling, up to 15 compact steps, no raw arguments or outputs) wired to a tappable `#runningToggle` and inline `#activityTrail` drawer below the running bar.
+
+### Changed
+
+- **移动端纵向空间渐进式披露重构**：针对手机端对话阅读区被周边控件挤压的问题，全面收紧移动端顶栏与输入胶囊高度（`<640px` 完整版切换按钮自动收敛为纯图标、待发图片缩略图收紧至 `52px`）；目标栏（`#goalBar`）默认折叠为紧凑单行（约 `32px`），操作按钮（暂停/继续/结束等）隐藏至展开后呈现；待发送/插话队列（`#queueBar`）默认折叠为单行摘要条（`队列 · N 插话 · M 排队 · 首条预览 ⌄`），展开后以 `插话` / `排队` 徽标清晰区分并保留编辑/取消/插队操作（编辑期间保持展开）；同步适配 `claude` / `codex` / `mac` 三套主题家族的深浅色模式，PWA 静态壳层版本升至 `v36`。/ Refactored mobile vertical space around progressive disclosure: tighter mobile topbar (icon-only full-page chip below `640px`) and composer (`52px` image chips), single-line collapsed goal bar hiding actions until expanded, collapsible queue summary bar with steered/queued badges (`插话` / `排队`), full light/dark styling across all three theme families, and PWA shell bumped to `v36`.
+
+### Fixed
+
+- **修复待发送与插话队列显示顺序与实际执行顺序倒置的 BUG**：后端 `queueFromInbox` 现严格按 `['next-step', 'next-turn']` 顺序聚合，确保已插话（`next-step`）条目始终显示在普通排队（`next-turn`）条目上方，与实际执行优先级一致。/ Fixed `queueFromInbox` ordering to iterate `['next-step', 'next-turn']` so steered messages always appear above queued next-turn messages, matching actual execution order.
+
 ## 0.7.0 — 2026-12-07
 
 ### Added

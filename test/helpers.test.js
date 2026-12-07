@@ -264,9 +264,9 @@ test('queueFromInbox keeps only queued human messages and marks steer targets', 
     ],
   }
   assert.deepEqual(queueFromInbox(inbox, true), [
-    { id: 'u1', text: 'queued one', target: 'next-turn', steerable: true, editable: true },
     { id: 'u4', text: 'queued two', target: 'next-step', steerable: false, editable: true },
     { id: 'u5', text: 'with image', target: 'next-step', steerable: false, editable: false },
+    { id: 'u1', text: 'queued one', target: 'next-turn', steerable: true, editable: true },
   ])
   assert.deepEqual(queueFromInbox(inbox, false).map((item) => item.steerable), [false, false, false])
   assert.deepEqual(queueFromInbox(null, true), [])

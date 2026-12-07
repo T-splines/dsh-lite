@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 
-import { apply, compactActivity, compactApproval, compactBreakdown, compactPlan, compactQuestions, compactUsage } from '../lib/index.js'
+import { apply, compactActivity, compactActivityTrail, compactApproval, compactBreakdown, compactPlan, compactQuestions, compactUsage } from '../lib/index.js'
 
 function fakeContext(services) {
   const listeners = new Map()
@@ -355,6 +355,7 @@ test('apply mounts redirect, assets, compact API, and command routes', () => {
       'GET /api/lite/bootstrap',
       'GET /api/lite/session',
       'GET /api/lite/insights',
+      'GET /api/lite/activity',
       'GET /api/lite/history',
       'POST /api/lite/queue',
       'POST /api/lite/prompt',
@@ -2162,5 +2163,81 @@ test('workspace creates a workspace, validates path, and reports unsupported hos
 
   const unsupported = harness({ workspaceController: {} })
   assert.equal((await post(unsupported, '/api/lite/workspace', { path: '/work/a' })).status, 501)
+})
+
+test('compactActivityTrail builds chronological steps, trims targets to 80 chars, and caps at 15', () => {
+  assert.deepEqual(compactActivityTrail([]), { startedAt: null, steps: [] })
+  assert.deepEqual(compactActivityTrail([
+    { type: 'turn/start', seq: 1, time: 1000 },
+    { type: 'turn/end', seq: 2, time: 1100 },
+  ]), { startedAt: null, steps: [] })
+
+  const events = [{ type: 'turn/start', seq: 1, time: 1000 }]
+  for (let i = 1; i <= 18; i += 1) {
+    const callId = `c${i}`
+    events.push({
+      type: 'tool/call',
+      seq: i * 2,
+      time: 1000 + i * 100,
+      data: {
+        callId,
+        name: `tool-${i}`,
+        arguments: JSON.stringify({ path: i === 18 ? `/work/${'a'.repeat(120)}` : `/work/file-${i}.js` }),
+      },
+    })
+    if (i < 18) {
+      events.push({
+        type: 'tool/result',
+        seq: i * 2 + 1,
+        time: 1000 + i * 100 + 45,
+        data: { message: { toolCallId: callId } },
+      })
+    }
+  }
+  const trail = compactActivityTrail(events)
+  assert.equal(trail.startedAt, 1000)
+  assert.equal(trail.steps.length, 15)
+  assert.equal(trail.steps[0].name, 'tool-4')
+  assert.equal(trail.steps[0].done, true)
+  assert.equal(trail.steps[0].ms, 45)
+  const last = trail.steps.at(-1)
+  assert.equal(last.name, 'tool-18')
+  assert.equal(last.done, false)
+  assert.equal(last.ms, undefined)
+  assert.equal(last.target.length, 81)
+  assert.ok(last.target.endsWith('…'))
+})
+
+test('activity endpoint validates id, returns idle when not running, and serves live steps on demand', async () => {
+  const idle = harness()
+  assert.equal((await get(idle, '/api/lite/activity')).status, 400)
+  const idleBody = await (await get(idle, '/api/lite/activity?id=s1')).json()
+  assert.deepEqual(idleBody, { ok: true, running: false, startedAt: null, steps: [] })
+
+  const events = [
+    { type: 'turn/start', seq: 1, time: 5000 },
+    { type: 'tool/call', seq: 2, time: 5100, data: { callId: 'c1', name: 'read', arguments: JSON.stringify({ path: 'README.md' }) } },
+    { type: 'tool/result', seq: 3, time: 5220, data: { message: { toolCallId: 'c1' } } },
+    { type: 'tool/call', seq: 4, time: 5300, data: { callId: 'c2', name: 'bash', arguments: JSON.stringify({ command: 'npm test' }) } },
+  ]
+  const session = {
+    id: 's1',
+    snapshotEvents(start, end) {
+      return events.filter((event) => event.seq >= start && event.seq < end)
+    },
+  }
+  const live = harness({
+    agents: { get: () => ({ id: 'agent-s1', status: 'running', session }) },
+  }, { events, cursor: 4 })
+  const liveBody = await (await get(live, '/api/lite/activity?id=s1')).json()
+  assert.deepEqual(liveBody, {
+    ok: true,
+    running: true,
+    startedAt: 5000,
+    steps: [
+      { name: 'read', target: 'README.md', done: true, ms: 120, startedAt: 5100 },
+      { name: 'bash', target: 'npm test', done: false, startedAt: 5300 },
+    ],
+  })
 })
 

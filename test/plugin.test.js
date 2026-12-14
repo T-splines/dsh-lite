@@ -2241,3 +2241,96 @@ test('activity endpoint validates id, returns idle when not running, and serves 
   })
 })
 
+test('bootstrap reads model catalog from DSH 0.3 modelController.catalog when sessionController.modelCatalog is absent', async () => {
+  const h = harness({
+    modelController: {
+      async catalog() {
+        return {
+          default: { provider: 'openai', model: 'gpt-5' },
+          groups: [{ id: 'openai', name: 'OpenAI', models: [{ id: 'gpt-5', name: 'GPT-5' }] }],
+        }
+      },
+    },
+    sessionController: {
+      async prompt() { return { accepted: true } },
+      async selectModel() { return { selected: {} } },
+      cancel() { return { accepted: true } },
+      async create() { return { sessionId: 's-new' } },
+      async fork() { return { sessionId: 's-fork' } },
+      async resolveAgent() { return { error: { code: 'session/not-found', message: 'missing' } } },
+      async updateQueue() { return { accepted: true } },
+      async rename() { return { title: 't', seq: 1 } },
+    },
+  })
+  const res = await get(h, '/api/lite/bootstrap?refresh=1')
+  assert.equal(res.status, 200)
+  const body = await res.json()
+  assert.deepEqual(body.models, {
+    default: { provider: 'openai', model: 'gpt-5' },
+    groups: [{ id: 'openai', name: 'OpenAI', models: [{ id: 'gpt-5', name: 'GPT-5' }] }],
+  })
+})
+
+test('session list, state, and insights read DSH 0.3 getProjections and getProjectionsFromCache when cachedSnapshot is absent', async () => {
+  const liveSession = {
+    id: 's1',
+    snapshotEvents(start, end) {
+      return []
+    },
+  }
+  const h = harness({
+    agents: { get: (id) => (id === 's1' ? { id: 'agent-s1', status: 'idle', session: liveSession } : undefined) },
+    sessionProjectionCache: {},
+    sessionProjections: {
+      getProjections(session, keys) {
+        assert.equal(session, liveSession)
+        const values = {
+          title: 'Live 0.3 Title',
+          sessionListMetadata: { blank: false, lastPromptAt: 500 },
+          userQuestions: {
+            active: [{ callId: 'call-1', state: 'continued', questions: [{ id: 'q1', question: 'Ready?' }] }],
+          },
+          plan: { phase: 'reviewing', items: [] },
+        }
+        return {
+          asOfSeq: 12,
+          values: Object.fromEntries(Object.entries(values).filter(([key]) => keys.includes(key))),
+        }
+      },
+      getProjectionsFromCache(header, keys, options) {
+        if (header.id !== 's3') return undefined
+        if (options?.acceptLowerFormatVersion === true) {
+          return { asOfSeq: 1, values: { title: 'Cold Lower Title' } }
+        }
+        if (keys.includes('title')) return undefined
+        return {
+          asOfSeq: 1,
+          values: {
+            title: 'Cold 0.3 Title',
+            sessionListMetadata: { blank: false, lastPromptAt: 200 },
+            contextPressure: { projectedTokens: 500, contextWindow: 2000 },
+          },
+        }
+      },
+    },
+  })
+
+  const listBody = await (await get(h, '/api/lite/sessions')).json()
+  assert.equal(listBody.ok, true)
+  const s1Row = listBody.sessions.find((row) => row.id === 's1')
+  const s3Row = listBody.sessions.find((row) => row.id === 's3')
+  assert.equal(s1Row.title, 'Live 0.3 Title')
+  assert.equal(s1Row.attention, 'question')
+  assert.equal(s3Row.title, 'Cold Lower Title')
+
+  const stateBody = await (await get(h, '/api/lite/session?id=s1')).json()
+  assert.equal(stateBody.ok, true)
+  assert.equal(stateBody.session.title, 'Live 0.3 Title')
+  assert.equal(stateBody.session.waiting, true)
+  assert.equal(stateBody.session.questions[0].callId, 'call-1')
+
+  const insightsBody = await (await get(h, '/api/lite/insights?id=s3')).json()
+  assert.equal(insightsBody.ok, true)
+  assert.equal(insightsBody.insights.context.percent, 25)
+})
+

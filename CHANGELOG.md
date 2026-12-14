@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.7.2 — 2026-12-14
+
+### Fixed
+
+- **兼容 DSH 0.3（0.2.x / 0.3.x 双兼容）**：放宽 `engines.dsh` 至 `>=0.2.2-0 <0.4.0-0`；模型目录读取新增对 DSH 0.3 `modelController.catalog()` 的优先调用（保留对 0.2 `sessionController.modelCatalog()` 的回退）；会话列表、会话状态与洞察读取新增 `readProjectionHints()`，优先使用 DSH 0.3 的 `sessionProjections.getProjections()` 与 `sessionProjections.getProjectionsFromCache()`（含低版本格式标题回退），并保留对 0.2 `cachedSnapshot()` 的回退，修复 DSH 0.3 下 `/api/lite/session`、`bootstrap`、模型切换及问答卡片报错问题。/ Added dual DSH `0.2.x` / `0.3.x` compatibility: widened `engines.dsh` to `>=0.2.2-0 <0.4.0-0`, updated model catalog loading to prefer `modelController.catalog()` with fallback to `sessionController.modelCatalog()`, and added `readProjectionHints()` to prefer `sessionProjections.getProjections()` / `getProjectionsFromCache()` (including `acceptLowerFormatVersion` title fallback) while keeping `cachedSnapshot()` fallbacks for DSH 0.2.
+
 ## 0.7.1 — 2026-12-08
 
 ### Added

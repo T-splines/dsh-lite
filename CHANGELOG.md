@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.7.3 — 2027-01-01
+
+### Changed
+
+- **兼容 DSH 0.4.0（基于 `0.4.0-rc.2` 实测）**：放宽 `engines.dsh` 至 `>=0.2.2-0 <0.4.1-0`（覆盖 `0.4.0-rc.2` 及 `0.4.0` 正式版，在未验证的 `0.4.1-alpha.1` 前安全截断）；在隔离 DSH `0.4.0-rc.2` 宿主中通过语法检查、**131/131** 单元测试与 **6/6** E2E 场景（`single` / `multi` / `skip`）。/ Added DSH `0.4.0` compatibility (verified on `0.4.0-rc.2`): widened `engines.dsh` to `>=0.2.2-0 <0.4.1-0` (covering `0.4.0-rc.2` through `0.4.0` final while capping before `0.4.1-alpha.1`); syntax checks, all **131/131** unit tests, and **6/6** isolated DSH `0.4.0-rc.2` E2E scenarios (`single` / `multi` / `skip`) pass cleanly.
+
 ## 0.7.2 — 2026-12-14
 
 ### Fixed
